@@ -4,12 +4,13 @@ import * as DB from './store.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 
 export function ChatScreen(deps) {
-  let root = null, list = null, inp = null, sendBtn = null, subEl = null, pid = null, tray = null, trayBtn = null;
+  let root = null, list = null, inp = null, sendBtn = null, subEl = null, pid = null, tray = null, trayBtn = null, nameEl = null;
 
   function build() {
     const c = DB.chatOf(pid) || { name: pid, msgs: [] };
     const grp = deps.isGroup(pid);
     subEl = h('div', { class: 's', text: deps.statusOf(pid) });
+    nameEl = h('div', { class: 'n' });
     list = h('div', { class: 'msgs' });
     inp = h('input', {
       type: 'text', placeholder: 'رسالة', autocomplete: 'off',
@@ -34,7 +35,7 @@ export function ChatScreen(deps) {
         h('button', { class: 'iconbtn', html: ICON.back, onclick: () => deps.onBack() }),
         avatar(c.name, 'grp'),
         h('div', { class: 'who', style: 'flex:1;min-width:0' },
-          h('div', { class: 'n', text: c.name || 'جروب' }),
+          nameEl,
           subEl
         ),
         h('button', { class: 'iconbtn', html: ICON.users, onclick: () => deps.onMembers(pid) }),
@@ -44,7 +45,7 @@ export function ChatScreen(deps) {
         h('button', { class: 'iconbtn', html: ICON.back, onclick: () => deps.onBack() }),
         avatar(c.name, '', deps.photoOf(pid)),
         h('div', { class: 'who', style: 'flex:1;min-width:0' },
-          h('div', { class: 'n', text: c.name || pid }),
+          nameEl,
           subEl
         ),
         h('button', { class: 'iconbtn', html: ICON.phone, onclick: () => deps.onCall(pid, false) }),
@@ -103,6 +104,7 @@ export function ChatScreen(deps) {
     const c = DB.chatOf(pid);
     if (!c) return;
     if (subEl) subEl.textContent = deps.statusOf(pid);
+    if (nameEl) nameEl.textContent = c.name || pid;
     list.replaceChildren();
     list.appendChild(h('div', { class: 'sysline', text: deps.isGroup(pid)
       ? 'الرسايل بتوصل لكل أعضاء الجروب اللي معاهم المفتاح.'

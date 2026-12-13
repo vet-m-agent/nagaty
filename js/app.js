@@ -25,7 +25,11 @@ const accept = (id) => { const a = accepted(); if (a.indexOf(id) < 0) { a.push(i
 
 const nameOf = (peer) => (DB.chatOf(peer) || {}).name || 'طرف';
 const isGroup = (id) => !!(DB.chatOf(id) || {}).isGroup;
-const statusOf = (peer) => (DB.isBlocked(peer) ? 'محظور' : 'محادثة مشفّرة');
+const statusOf = (peer) => {
+  const c = DB.chatOf(peer) || {};
+  if (c.isGroup) return 'جروب · ' + ((c.members || []).length) + ' أعضاء';
+  return DB.isBlocked(peer) ? 'محظور' : 'محادثة مشفّرة';
+};
 
 /* ================= المصادقة ================= */
 function authScreen() {
