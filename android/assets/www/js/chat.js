@@ -82,9 +82,11 @@ export function ChatScreen(deps) {
       meta.appendChild(tick);
     }
     const st = m.sticker ? stickerById(m.sticker) : null;
-    const body = st
-      ? h('div', { class: 'sticker', text: st.emoji, title: st.label, onclick: () => playStickerSound(m.sticker) })
-      : h('div', { text: m.text });
+    let body;
+    if (st) body = h('div', { class: 'sticker', text: st.emoji, title: st.label, onclick: () => playStickerSound(m.sticker) });
+    else if (m.sticker) body = h('div', { class: 'fbmsg', text: 'استيكر مش مدعوم' });
+    else if (m.text) body = h('div', { text: m.text });
+    else body = h('div', { class: 'fbmsg', text: 'رسالة مش مدعومة' });
 
     const wrap = h('div', { class: 'msg ' + (out ? 'out' : 'in') + (st ? ' stk' : ''), data: { mid: m.mid } }, body, meta);
 

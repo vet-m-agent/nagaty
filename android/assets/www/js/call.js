@@ -19,9 +19,12 @@ export function callView(s, deps) {
   const bigAv = h('div', { class: 'big-av', text: initial(name) });
 
   let remoteVid = null, localVid = null;
+  // عنصر صوت دائم للطرف التاني (المكالمات الصوتية معندها فيديو، وiOS محتاج عنصر وسائط)
+  const remoteAudio = h('audio', { autoplay: '', playsinline: '', 'webkit-playsinline': '' });
+  root.appendChild(remoteAudio);
   if (s.video) {
-    remoteVid = h('video', { class: 'remote', autoplay: '', playsinline: '' });
-    localVid = h('video', { class: 'local', autoplay: '', playsinline: '', muted: '' });
+    remoteVid = h('video', { class: 'remote', autoplay: '', playsinline: '', 'webkit-playsinline': '' });
+    localVid = h('video', { class: 'local', autoplay: '', playsinline: '', 'webkit-playsinline': '', muted: '' });
     top.appendChild(remoteVid);
     top.appendChild(localVid);
     top.appendChild(h('div', { class: 'ovl' }, nameEl, stateEl));
@@ -49,6 +52,7 @@ export function callView(s, deps) {
   root.appendChild(ctrls);
 
   root._setRemote = (stream) => {
+    try { remoteAudio.srcObject = stream; remoteAudio.play().catch(() => {}); } catch (e) {}
     if (remoteVid) { remoteVid.srcObject = stream; remoteVid.play().catch(() => {}); }
   };
   root._setLocal = (stream) => {

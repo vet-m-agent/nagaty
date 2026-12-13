@@ -140,6 +140,7 @@ function applyChats(list) {
     }
     alive[peer] = 1;
     const unread = c.lastMsg && c.lastMsg.uid !== me.uid && ((c.lastRead && c.lastRead[me.uid]) || 0) < c.lastMsg.at;
+    const prev = DB.chatOf(peer) || {};
     DB.ensureChat(peer, {
       chatId: c.id,
       name: (c.names && c.names[peer]) || 'طرف',
@@ -152,6 +153,9 @@ function applyChats(list) {
       needsApproval: c.state === 'pending' && c.createdBy !== me.uid,
       waiting: c.state === 'pending' && c.createdBy === me.uid
     });
+    if (c.state === 'approved' && c.id && !rtcs[peer]) {
+      try { rtcFor(peer); } catch (e) {}
+    }
   }
   for (const id of Object.keys(DB.state().chats)) {
     const c = DB.state().chats[id];
@@ -406,7 +410,7 @@ function openChat(peer) {
     msgSub = FB.watchMessages(c.chatId, (list) => {
       const peerRead = (c.lastRead && c.lastRead[peer]) || 0;
       c.msgs = list.map((m) => ({
-        mid: m.mid, text: m.text, ts: m.ts,
+        mid: m.mid, text: m.text || '', sticker: m.sticker || '', name: m.name || '', photo: m.photo || '', ts: m.ts,
         from: m.uid === me.uid ? 'me' : 'them',
         state: m.uid === me.uid ? (peerRead >= m.ts ? 'read' : 'sent') : 'read'
       }));
@@ -416,6 +420,7 @@ function openChat(peer) {
     rtcFor(peer);
   }
   chat.open(peer);
+  window.__chatId = c.chatId || '';
   renderShell();
 }
 
