@@ -73,7 +73,7 @@ function authScreen() {
     h('div', { class: 'logo' },
       h('div', { class: 'mark' }, h('img', { src: 'icons/icon-192.png', alt: '', style: 'width:100%;height:100%' })),
       h('h1', { text: '7amlagaa' }),
-      h('div', { class: 'tagline', style: 'color:var(--green);font-weight:700;font-size:13px', text: 'لمة صحاب بتتشات' })
+      h('div', { class: 'tagline', style: 'color:var(--green);font-weight:700;font-size:13px', text: 'لمة الصحاب' })
     ),
     h('div', { class: 'seg', style: 'align-self:center;margin-bottom:4px' }, bIn, bUp),
     h('div', { class: 'field' }, h('label', { text: 'البريد الإلكتروني' }), emailI),
@@ -138,7 +138,7 @@ function header() {
   return h('div', { class: 'hdr' },
     h('div', { class: 'brand' },
       h('div', { class: 'title', text: '7amlagaa' }),
-      h('div', { class: 'tagline', text: 'لمة صحاب بتتشات' })
+      h('div', { class: 'tagline', text: 'لمة الصحاب' })
     ),
     h('span', { class: 'dot ok' }),
     h('div', { class: 'sp' }),
