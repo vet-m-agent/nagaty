@@ -1,0 +1,37 @@
+const CACHE = 'nagaty-v5';
+const SHELL = [
+  './', './index.html', './css/app.css', './js/app.js', './js/fb.js', './js/rtc.js', './js/store.js', './js/games.js', './js/ui.js', './js/chat.js', './js/call.js', './js/gamesview.js',
+  './js/games/xo.js', './js/games/dominoes.js', './js/games/snakes.js', './js/games/ludo.js', './js/games/chess.js',
+  './vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+  if (url.origin !== location.origin) return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).catch(() => caches.match('./index.html')));
+    return;
+  }
+  e.respondWith(
+    fetch(e.request).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match(e.request))
+  );
+});

@@ -1,0 +1,127 @@
+// أدوات واجهة صغيرة
+export function h(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  if (props) {
+    for (const k in props) {
+      const v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'html') n.innerHTML = v;
+      else if (k === 'data') { for (const d in v) n.dataset[d] = v[d]; }
+      else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+  }
+  add(n, kids);
+  return n;
+}
+
+function add(n, kids) {
+  for (const k of kids) {
+    if (k == null || k === false) continue;
+    if (Array.isArray(k)) { add(n, k); continue; }
+    n.appendChild(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+}
+
+const svg = (d, extra) =>
+  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+  'stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '>' + d + '</svg>';
+
+export const ICON = {
+  chats: svg('<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-4 3v-4.6A8.5 8.5 0 1 1 21 11.5z"/>'),
+  phone: svg('<path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1z"/>'),
+  game: svg('<rect x="2.5" y="7.5" width="19" height="10" rx="4.5"/><path d="M7.5 11v3M6 12.5h3M15.5 11.6h.01M17.6 13.6h.01"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  back: svg('<path d="M9 5l7 7-7 7"/>'),
+  send: svg('<path d="M21 3L3 10.5l7 3 3 7z" fill="currentColor" stroke="none"/>'),
+  clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  check: svg('<path d="M4.5 12.5l5 5L20 7"/>'),
+  check2: svg('<path d="M1.5 12.5l5 5L15 8"/><path d="M8.5 14.5l2 2L22 7"/>'),
+  video: svg('<rect x="2.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M15 11l6-3.5v9L15 13z"/>'),
+  mic: svg('<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
+  micOff: svg('<path d="M9 5.5a3 3 0 0 1 6 0V11M9 9v1.5a3 3 0 0 0 4.6 2.5M5.5 11a6.5 6.5 0 0 0 10 5.5M12 17.5V21M4 3l16 18"/>'),
+  cam: svg('<rect x="2.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M15 11l6-3.5v9L15 13z"/>'),
+  camOff: svg('<path d="M15 11l6-3.5v9l-3-1.7M12.5 18H5a2.5 2.5 0 0 1-2.5-2.5V8.5A2.5 2.5 0 0 1 5 6h7.5M3 3l18 18"/>'),
+  end: svg('<path d="M3.5 15.5c4-3.5 13-3.5 17 0l-2.5 2.5-3-1.5v-2c-2-.5-4-.5-6 0v2L6 18z" fill="currentColor" stroke="none"/>'),
+  settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 4.5l1.7 1.7M17.8 17.8l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.5 19.5l1.7-1.7M17.8 6.2l1.7-1.7"/>'),
+  x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  shield: svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
+  copy: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+  share: svg('<path d="M12 16V4M8 8l4-4 4 4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
+  user: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
+  lock: svg('<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
+  trash: svg('<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/>'),
+  ban: svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>')
+};
+
+export function iconEl(name, size) {
+  const w = h('span', { class: 'ic' });
+  w.innerHTML = ICON[name] || '';
+  const s = w.firstChild;
+  if (s && size) { s.setAttribute('width', size); s.setAttribute('height', size); }
+  return w;
+}
+
+export const initial = (name) => {
+  const s = String(name || '?').trim();
+  return s ? s[0] : '?';
+};
+
+export function avatar(name, cls) {
+  return h('div', { class: 'av' + (cls ? ' ' + cls : ''), text: initial(name) });
+}
+
+const AR = 'ar-EG-u-nu-latn';
+export function fmtTime(ts) {
+  try { return new Date(ts).toLocaleTimeString(AR, { hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { return ''; }
+}
+export function fmtWhen(ts) {
+  const d = new Date(ts), now = new Date();
+  const same = d.toDateString() === now.toDateString();
+  if (same) return fmtTime(ts);
+  const y = new Date(now.getTime() - 864e5);
+  if (d.toDateString() === y.toDateString()) return 'امبارح';
+  try { return d.toLocaleDateString(AR, { day: '2-digit', month: '2-digit' }); } catch (e) { return ''; }
+}
+export function fmtDur(sec) {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  return m + ':' + String(s % 60).padStart(2, '0');
+}
+
+let toastT = null;
+export function toast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = String(msg);
+  el.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.hidden = true; }, 2800);
+}
+
+export function sheet(title, ...kids) {
+  const wrap = h('div', { class: 'sheet-wrap' });
+  const box = h('div', { class: 'sheet' }, h('h2', { text: title }), ...kids);
+  wrap.appendChild(box);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  return wrap;
+}
+
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('اتنسخ');
+    return true;
+  } catch (e) {
+    const ta = h('textarea', { style: 'position:fixed;opacity:0;top:0' });
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('اتنسخ'); } catch (x) { toast('مش قادر أنسخ'); }
+    ta.remove();
+    return false;
+  }
+}
