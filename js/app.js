@@ -70,7 +70,7 @@ function authScreen() {
   };
 
   app.replaceChildren(h('div', { class: 'gate' },
-    h('div', { class: 'logo' }, h('div', { class: 'mark', html: ICON.shield }), h('h1', { text: 'نجاتي أب' })),
+    h('div', { class: 'logo' }, h('div', { class: 'mark', html: ICON.shield }), h('h1', { text: '7amlagaa' })),
     h('div', { class: 'seg', style: 'align-self:center;margin-bottom:4px' }, bIn, bUp),
     h('div', { class: 'field' }, h('label', { text: 'البريد الإلكتروني' }), emailI),
     h('div', { class: 'field' }, h('label', { text: 'كلمة السر' }), passI),
@@ -132,7 +132,7 @@ function renderShell() {
 
 function header() {
   return h('div', { class: 'hdr' },
-    h('div', { class: 'title', text: 'نجاتي أب' }),
+    h('div', { class: 'title', text: '7amlagaa' }),
     h('span', { class: 'dot ok' }),
     h('div', { class: 'sp' }),
     h('button', { class: 'me', onclick: cardSheet }, h('b', { text: me.name || '' })),
