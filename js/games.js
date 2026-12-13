@@ -1,0 +1,117 @@
+// ركن الترفيه: ألعاب هنجمة، بتتلعب بين الاتنين على نفس قناة الشات
+import xo from './games/xo.js';
+import dominoes from './games/dominoes.js';
+import snakes from './games/snakes.js';
+import ludo from './games/ludo.js';
+import chess from './games/chess.js';
+
+export const GAMES = [xo, dominoes, snakes, ludo, chess];
+export const gameById = (id) => GAMES.find((g) => g.id === id);
+
+// seat 0 = اللي بعت الدعوة (هو اللي بيحسب الحالة)، seat 1 = اللي قبل
+export class GameHost {
+  constructor(h) {
+    this.h = h;
+    this.cur = null;
+  }
+
+  invite(gameId, pid) {
+    const g = gameById(gameId);
+    if (!g || !pid) return;
+    this.cur = {
+      gameId, pid, seat: 0, host: true, state: null,
+      names: [this.h.myName(), this.h.nameOf(pid)], waiting: true
+    };
+    this.h.send(pid, { t: 'game', op: 'invite', gameId });
+    this.h.onChange();
+  }
+
+  accept(pid, gameId) {
+    const g = gameById(gameId);
+    if (!g) return;
+    this.cur = {
+      gameId, pid, seat: 1, host: false, state: null,
+      names: [this.h.nameOf(pid), this.h.myName()], waiting: true
+    };
+    this.h.send(pid, { t: 'game', op: 'accept', gameId });
+    this.h.onChange();
+  }
+
+  decline(pid, gameId) {
+    this.h.send(pid, { t: 'game', op: 'decline', gameId });
+    this.cur = null;
+    this.h.onChange();
+  }
+
+  handle(pid, m) {
+    if (!m || m.t !== 'game') return;
+    if (m.op === 'invite') {
+      if (this.h.onInvite) this.h.onInvite(pid, m.gameId);
+      return;
+    }
+    if (m.op === 'accept') {
+      if (!this.cur || !this.cur.host || this.cur.pid !== pid) return;
+      const g = gameById(this.cur.gameId);
+      this.cur.state = g.init();
+      this.cur.names = [this.h.myName(), this.h.nameOf(pid)];
+      this.cur.waiting = false;
+      this.h.send(pid, {
+        t: 'game', op: 'start', gameId: this.cur.gameId,
+        state: this.cur.state, names: this.cur.names
+      });
+      this.h.onChange();
+      return;
+    }
+    if (m.op === 'decline') {
+      if (this.cur && this.cur.pid === pid) { this.cur = null; this.h.onChange(); }
+      return;
+    }
+    if (m.op === 'start') {
+      this.cur = {
+        gameId: m.gameId, pid, seat: 1, host: false, state: m.state,
+        names: m.names || [this.h.nameOf(pid), this.h.myName()], waiting: false
+      };
+      this.h.onChange();
+      return;
+    }
+    if (m.op === 'act' && this.cur && this.cur.host && this.cur.state) {
+      const g = gameById(this.cur.gameId);
+      const res = g.apply(this.cur.state, m.action, 1);
+      if (res && res.error) return;
+      this.cur.state = res.state;
+      this.h.send(pid, { t: 'game', op: 'state', state: this.cur.state });
+      this.h.onChange();
+      return;
+    }
+    if (m.op === 'state' && this.cur && !this.cur.host) {
+      this.cur.state = m.state;
+      this.h.onChange();
+      return;
+    }
+    if (m.op === 'end') {
+      this.cur = null;
+      this.h.onChange();
+    }
+  }
+
+  act(action) {
+    const c = this.cur;
+    if (!c || !c.state) return;
+    const g = gameById(c.gameId);
+    if (c.host) {
+      const res = g.apply(c.state, action, 0);
+      if (res && res.error) { this.h.toast(res.error); return; }
+      c.state = res.state;
+      this.h.send(c.pid, { t: 'game', op: 'state', state: c.state });
+      this.h.onChange();
+    } else {
+      this.h.send(c.pid, { t: 'game', op: 'act', action });
+    }
+  }
+
+  leave() {
+    if (this.cur && this.cur.state) this.h.send(this.cur.pid, { t: 'game', op: 'end' });
+    this.cur = null;
+    this.h.onChange();
+  }
+}
