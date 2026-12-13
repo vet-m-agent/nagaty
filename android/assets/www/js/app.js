@@ -181,11 +181,18 @@ function inviteBanner() {
     ));
 }
 
+const WM = '<svg viewBox="0 0 260 56" aria-hidden="true"><text x="130" y="40" text-anchor="middle" font-size="40" font-weight="800" letter-spacing="0.4" fill="currentColor">7amlagaa</text></svg>';
+function emptyState(txt) {
+  return h('div', { class: 'empty' },
+    h('div', { class: 'wm', html: WM }),
+    h('div', { class: 'empty-txt', text: txt }));
+}
+
 function chatsTab() {
   const list = DB.chatList();
   const box = h('div', {});
   if (!list.length) {
-    box.appendChild(h('div', { class: 'empty', text: 'مفيش محادثات. اضغط + واكتب كود اللي عايز تكلمه.' }));
+    box.appendChild(emptyState('مفيش محادثات. اضغط + واكتب كود اللي عايز تكلمه.'));
   }
   for (const c of list) {
     if (c.needsApproval) {
@@ -219,7 +226,7 @@ function chatsTab() {
 function callsTab() {
   const list = DB.callList();
   const box = h('div', {});
-  if (!list.length) box.appendChild(h('div', { class: 'empty', text: 'مفيش مكالمات.' }));
+  if (!list.length) box.appendChild(emptyState('مفيش مكالمات.'));
   for (const c of list) {
     box.appendChild(h('div', { class: 'callrow' },
       avatar(nameOf(c.peer)),

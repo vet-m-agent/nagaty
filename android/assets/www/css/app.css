@@ -2,7 +2,7 @@
 :root{
   --bg:#230B41; --panel:#0A0326; --panel2:#170A38; --line:#341A5C;
   --ink:#F6EFE2; --muted:#A992C6; --green:#F7D062; --green2:#BC7238;
-  --in:#2E1557; --out:#F7D062; --out-ink:#0A0326; --blue:#0A0326; --danger:#E2606E;
+  --in:#3C1E6E; --out:#F7D062; --out-ink:#0A0326; --blue:#0A0326; --danger:#E2606E;
   --amber:#FBBA59; --bronze:#BC7238;
   --hdr:56px; --nav:60px;
 }
@@ -84,7 +84,10 @@ input,textarea{font-family:inherit;font-size:16px}
 .row-item .l2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row-item .un{min-width:20px;height:20px;border-radius:99px;background:var(--green);color:#04211a;
   font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px;flex:0 0 auto}
-.empty{padding:40px 24px;text-align:center;color:var(--muted);font-size:14px}
+.empty{position:relative;min-height:calc(100vh - var(--hdr) - var(--nav) - 40px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;color:var(--muted);font-size:14px}
+.wm{width:min(72%,260px);color:var(--green);opacity:.07;pointer-events:none}
+.wm svg{width:100%;height:auto;display:block;font-family:inherit}
+.empty-txt{position:relative;max-width:280px;line-height:1.7}
 .fab{position:absolute;inset-inline-end:18px;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));
   width:56px;height:56px;border-radius:50%;background:var(--green);color:#04211a;display:grid;place-items:center;
   box-shadow:0 6px 18px rgba(0,0,0,.45);z-index:5}
@@ -104,7 +107,7 @@ input,textarea{font-family:inherit;font-size:16px}
   border-radius:8px;padding:5px 10px;margin:2px auto 8px;max-width:88%}
 .msg{max-width:82%;padding:6px 9px 5px;border-radius:10px;position:relative;display:flex;flex-direction:column;
   word-break:break-word;white-space:pre-wrap}
-.msg.in{align-self:flex-start;background:var(--in);border:1px solid #3F2470;border-start-start-radius:2px}
+.msg.in{align-self:flex-start;background:var(--in);border:1px solid #553188;border-start-start-radius:2px}
 .msg.out{align-self:flex-end;background:var(--out);color:var(--out-ink);border-start-end-radius:2px}
 .msg .meta{display:flex;align-items:center;gap:4px;justify-content:flex-start;margin-top:2px;
   font-size:10.5px;color:rgba(246,239,226,.55);direction:ltr}
@@ -118,7 +121,8 @@ input,textarea{font-family:inherit;font-size:16px}
 .composer .inp{flex:1;background:var(--panel2);border-radius:22px;padding:10px 14px;display:flex}
 .composer input{background:none;border:0;outline:none;color:var(--ink);width:100%}
 .send{width:44px;height:44px;border-radius:50%;background:var(--green);color:#04211a;display:grid;place-items:center;flex:0 0 auto}
-.send[disabled]{opacity:.4}
+.send[disabled]{opacity:.55}
+.send:not([disabled]){box-shadow:0 4px 14px rgba(247,208,98,.28)}
 
 /* ---------- مكالمات ---------- */
 .callrow{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #16212a}
