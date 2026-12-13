@@ -120,7 +120,8 @@ function applyGroups(list) {
     DB.ensureChat(g.id, {
       isGroup: true, gid: g.id, name: g.name || 'جروب',
       members: g.members || [], names: g.names || {}, photos: g.photos || {},
-      owner: g.owner || '', last: g.lastMsg || null
+      status: g.status || {}, owner: g.owner || '', last: g.lastMsg || null,
+      myState: ((g.status || {})[me.uid]) || ''
     });
   }
   renderShell();
@@ -128,12 +129,17 @@ function applyGroups(list) {
 }
 
 function applyChats(list) {
-  const acc = accepted();
+  const alive = {};
   for (const c of list) {
     const peer = (c.members || []).find((x) => x !== me.uid);
     if (!peer) continue;
+    if (c.state === 'rejected') {
+      const ex = DB.chatOf(peer);
+      if (ex && !ex.isGroup) delete DB.state().chats[peer];
+      continue;
+    }
+    alive[peer] = 1;
     const unread = c.lastMsg && c.lastMsg.uid !== me.uid && ((c.lastRead && c.lastRead[me.uid]) || 0) < c.lastMsg.at;
-    const isNew = !acc.length || acc.indexOf(c.id) < 0;
     DB.ensureChat(peer, {
       chatId: c.id,
       name: (c.names && c.names[peer]) || 'طرف',
@@ -141,8 +147,15 @@ function applyChats(list) {
       last: c.lastMsg || null,
       unread: unread ? 1 : 0,
       lastRead: c.lastRead || {},
-      needsApproval: DB.setting('approveNew') && isNew
+      state: c.state || '',
+      createdBy: c.createdBy || '',
+      needsApproval: c.state === 'pending' && c.createdBy !== me.uid,
+      waiting: c.state === 'pending' && c.createdBy === me.uid
     });
+  }
+  for (const id of Object.keys(DB.state().chats)) {
+    const c = DB.state().chats[id];
+    if (!c.isGroup && !alive[id]) delete DB.state().chats[id];
   }
   renderShell();
   if (chat && chat.alive()) chat.sync();
@@ -216,20 +229,41 @@ function chatsTab() {
   if (!list.length) {
     box.appendChild(emptyState('مفيش محادثات. اضغط + واكتب كود اللي عايز تكلمه.'));
   }
+  let reqHead = false;
+  const reqTitle = () => { if (reqHead) return null; reqHead = true; return h('div', { class: 'req-h', text: 'طلبات' }); };
   for (const c of list) {
     if (c.needsApproval) {
+      const t = reqTitle(); if (t) box.appendChild(t);
       box.appendChild(h('div', { class: 'banner' },
         h('div', { class: 't', text: 'طلب محادثة من ' + c.name }),
         h('div', { class: 'r' },
-          h('button', { class: 'btn sm', text: 'اقبل', onclick: () => { accept(c.chatId); c.needsApproval = false; renderShell(); } }),
-          h('button', { class: 'btn sm line', text: 'رفض', onclick: () => {
-            FB.blockUser(me.uid, c.id);
+          h('button', { class: 'btn sm', text: 'موافقة', onclick: async () => {
+            try { await FB.approveChat(c.chatId); c.needsApproval = false; c.state = 'approved'; openChat(c.id); }
+            catch (e) { toast('مش قادر أوافق، جرّب تاني'); }
+          } }),
+          h('button', { class: 'btn sm line', text: 'رفض', onclick: async () => {
+            try { await FB.rejectChat(c.chatId); } catch (e) {}
             DB.addDeclined(c.id, c.name);
             delete DB.state().chats[c.id];
             renderShell();
           } })
         )));
       continue;
+    }
+    if (c.isGroup && c.owner === me.uid) {
+      const pend = (c.members || []).filter((u) => ((c.status || {})[u]) === 'pending');
+      for (const u of pend) {
+        const t = reqTitle(); if (t) box.appendChild(t);
+        box.appendChild(h('div', { class: 'banner' },
+          h('div', { class: 't', text: ((c.names || {})[u] || 'عضو') + ' عايز ينضم لـ«' + c.name + '»' }),
+          h('div', { class: 'r' },
+            h('button', { class: 'btn sm', text: 'موافقة', onclick: async () => {
+              try { await FB.setMemberState(c.gid, u, 'approved'); toast('اتوافق عليه'); } catch (e) { toast('مش قادر، جرّب تاني'); }
+            } }),
+            h('button', { class: 'btn sm line', text: 'رفض', onclick: async () => {
+              try { await FB.setMemberState(c.gid, u, 'rejected'); } catch (e) {}
+            } }))));
+      }
     }
     const last = c.last;
     const badge = c.last && c.last.uid !== me.uid && c.unread ? 'on' : '';
@@ -239,9 +273,11 @@ function chatsTab() {
         h('div', { class: 'l1' },
           h('div', { class: 'nm', text: c.name }),
           h('div', { class: 'tm', text: last ? fmtWhen(last.at) : '' })),
-        h('div', { class: 'l2' }, h('span', { text: last
-          ? (last.uid === me.uid ? 'أنت: ' : (c.isGroup && last.name ? last.name + ': ' : '')) + (last.sticker ? (stickerById(last.sticker) || {}).emoji || 'استيكر' : last.text)
-          : (c.isGroup ? 'جروب · ' + ((c.members || []).length) + ' أعضاء' : 'محادثة جديدة') }))),
+        h('div', { class: 'l2' }, h('span', { text: (c.waiting || (c.isGroup && c.myState === 'pending'))
+          ? 'مستني الموافقة'
+          : last
+            ? (last.uid === me.uid ? 'أنت: ' : (c.isGroup && last.name ? last.name + ': ' : '')) + (last.sticker ? (stickerById(last.sticker) || {}).emoji || 'استيكر' : last.text)
+            : (c.isGroup ? 'جروب · ' + ((c.members || []).filter((u) => ((c.status || {})[u]) !== 'pending').length) + ' أعضاء' : 'محادثة جديدة') }))),
       c.unread ? h('div', { class: 'un', text: String(c.unread) }) : null
     ));
   }
@@ -320,6 +356,9 @@ function rtcFor(peer) {
 function openChat(peer) {
   const c = DB.chatOf(peer);
   if (!c) return;
+  if (c.needsApproval) { toast('لازم توافق على الطلب الأول'); return; }
+  if (!c.isGroup && c.state !== 'approved') { toast('مستني موافقة الطرف التاني'); return; }
+  if (c.isGroup && c.myState !== 'approved') { toast('مستني موافقة صاحب الجروب'); return; }
   if (!chat) {
     chat = ChatScreen({
       onBack: closeChat,
@@ -465,10 +504,21 @@ function membersSheet(gid) {
   box.appendChild(h('div', { class: 'note', text: 'المفتاح اللي بيدخل بيه أي حد جاي من صاحب الجروب.' }));
   for (const uid of (c.members || [])) {
     const nm = (c.names || {})[uid] || 'عضو';
+    const st = ((c.status || {})[uid]) || '';
+    if (st === 'rejected') continue;
+    const isOwner = uid === c.owner;
+    const right = isOwner ? h('div', { class: 'tagline-sm', text: 'المنشئ' })
+      : st === 'pending'
+        ? (me.uid === c.owner
+          ? h('div', { class: 'r2' },
+            h('button', { class: 'btn sm', text: 'موافقة', onclick: async () => { try { await FB.setMemberState(c.gid, uid, 'approved'); s.remove(); membersSheet(gid); } catch (e) { toast('مش قادر'); } } }),
+            h('button', { class: 'btn sm line', text: 'رفض', onclick: async () => { try { await FB.setMemberState(c.gid, uid, 'rejected'); s.remove(); membersSheet(gid); } catch (e) { toast('مش قادر'); } } }))
+          : h('div', { class: 'tagline-sm', text: 'مستني الموافقة' }))
+        : h('div', { class: 'tagline-sm', text: '' });
     box.appendChild(h('div', { class: 'mrow' },
       avatar(nm, '', (c.photos || {})[uid] || ''),
       h('div', { class: 'nm', text: nm + (uid === me.uid ? ' (أنت)' : '') }),
-      h('div', { class: 'tagline-sm', text: uid === c.owner ? 'المنشئ' : '' })));
+      right));
   }
   app.appendChild(s);
 }
@@ -517,11 +567,12 @@ function joinGroupSheet() {
     if (key.replace(/[\s\-]/g, '').length < 6) { err.textContent = 'المفتاح 6 حروف أو أرقام على الأقل'; return; }
     err.textContent = 'بندوّر…';
     try {
-      const gid = await FB.joinGroup(key, me);
-      if (!gid) { err.textContent = 'مفيش جروب بالمفتاح ده'; return; }
-      if (!DB.chatOf(gid)) DB.ensureChat(gid, { isGroup: true, gid, name: 'جروب' });
+      const r = await FB.joinGroup(key, me);
+      if (!r || !r.gid) { err.textContent = 'مفيش جروب بالمفتاح ده'; return; }
+      if (!DB.chatOf(r.gid)) DB.ensureChat(r.gid, { isGroup: true, gid: r.gid, name: 'جروب', myState: r.state });
       s.remove();
-      openChat(gid);
+      if (r.state === 'approved') { openChat(r.gid); }
+      else { toast('اتبعت طلب الانضمام — مستني موافقة صاحب الجروب'); renderShell(); }
     } catch (e) { err.textContent = 'مش قادر أدخل الجروب، جرّب تاني'; }
   } }));
   app.appendChild(s);
@@ -685,11 +736,12 @@ function newChatSheet() {
       const hit = await FB.uidFromCode(code);
       if (!hit || !hit.uid) { err.textContent = 'الكود مش موجود'; return; }
       if (hit.uid === me.uid) { err.textContent = 'ده كودك انت'; return; }
-      const chatId = await FB.ensureChat(me.uid, hit.uid, me.name, hit.name || 'طرف');
-      accept(chatId);
-      DB.ensureChat(hit.uid, { chatId, name: hit.name || 'طرف' });
+      const r = await FB.ensureChat(me.uid, hit.uid, me.name, hit.name || 'طرف');
+      DB.ensureChat(hit.uid, { chatId: r.id, name: hit.name || 'طرف', state: r.state, createdBy: me.uid, waiting: r.state === 'pending' });
       s.remove();
-      openChat(hit.uid);
+      if (r.state === 'approved') { openChat(hit.uid); }
+      else if (r.state === 'pending') { toast('اتبعت الطلب — مستني موافقته'); renderShell(); }
+      else { toast('الطلب مرفوض'); renderShell(); }
     } catch (e) { err.textContent = 'مش قادر أفتح المحادثة، جرّب تاني'; }
   } }));
   app.appendChild(s);

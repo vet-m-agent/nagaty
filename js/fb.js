@@ -70,9 +70,25 @@ export async function ensureChat(a, b, nameA, nameB) {
   const ref = doc(db, 'chats', id);
   const cur = await getDoc(ref);
   if (!cur.exists()) {
-    await setDoc(ref, { members: [a, b].sort(), names: { [a]: nameA, [b]: nameB }, photos: {}, createdAt: Date.now(), lastRead: {} });
+    await setDoc(ref, {
+      members: [a, b].sort(),
+      names: { [a]: nameA, [b]: nameB },
+      photos: {},
+      createdBy: a,
+      state: 'pending',
+      createdAt: Date.now(),
+      lastRead: {}
+    });
+    return { id, created: true, state: 'pending' };
   }
-  return id;
+  return { id, created: false, state: (cur.data().state || '') };
+}
+
+export async function approveChat(chatId) {
+  await updateDoc(doc(db, 'chats', chatId), { state: 'approved' });
+}
+export async function rejectChat(chatId) {
+  await updateDoc(doc(db, 'chats', chatId), { state: 'rejected' });
 }
 export function watchChats(uid, cb) {
   const q = query(collection(db, 'chats'), where('members', 'array-contains', uid));
@@ -187,15 +203,22 @@ export async function joinGroup(key, me) {
   const gid = kd.data().gid;
   try {
     const cur = await getDoc(doc(db, 'groups', gid));
-    if (cur.exists() && (cur.data().members || []).indexOf(me.uid) >= 0) return gid;
+    if (cur.exists() && (cur.data().members || []).indexOf(me.uid) >= 0) {
+      return { gid, state: ((cur.data().status || {})[me.uid]) || '' };
+    }
   } catch (e) {}
   await updateDoc(doc(db, 'groups', gid), {
     members: arrayUnion(me.uid),
     ['names.' + me.uid]: me.name,
     ['photos.' + me.uid]: me.photo || '',
+    ['status.' + me.uid]: 'pending',
     joinedWith: hash
   });
-  return gid;
+  return { gid, state: 'pending' };
+}
+
+export async function setMemberState(gid, uid, state) {
+  await updateDoc(doc(db, 'groups', gid), { approvedUid: uid, ['status.' + uid]: state });
 }
 
 export function watchGroups(uid, cb) {
