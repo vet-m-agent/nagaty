@@ -7,12 +7,14 @@ import { GAMES, gameById, GameHost } from './games.js';
 import { ChatScreen } from './chat.js';
 import { callView } from './call.js';
 import { gameView } from './gamesview.js';
+import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 
 const app = document.getElementById('app');
-let me = { uid: '', name: '', code: '', email: '' };
+let me = { uid: '', name: '', code: '', email: '', photo: '' };
+const MAX_PHOTO = 40000;
 let shell = null, chat = null, gameHost = null, gameEl = null, callEl = null, callTick = null;
 const route = { tab: 'chats' };
-let msgSub = null, chatsSub = null, blockedSub = null;
+let msgSub = null, chatsSub = null, blockedSub = null, groupsSub = null, grpDocSub = null;
 const rtcs = {};
 let call = null, invite = null;
 const pendingData = [];
@@ -22,6 +24,7 @@ const accepted = () => { try { return JSON.parse(localStorage.getItem(ACCEPTED) 
 const accept = (id) => { const a = accepted(); if (a.indexOf(id) < 0) { a.push(id); localStorage.setItem(ACCEPTED, JSON.stringify(a)); } };
 
 const nameOf = (peer) => (DB.chatOf(peer) || {}).name || 'طرف';
+const isGroup = (id) => !!(DB.chatOf(id) || {}).isGroup;
 const statusOf = (peer) => (DB.isBlocked(peer) ? 'محظور' : 'محادثة مشفّرة');
 
 /* ================= المصادقة ================= */
@@ -90,7 +93,7 @@ function authScreen() {
 FB.onAuthStateChanged(FB.auth, async (user) => {
   if (!user) { me = { uid: '', name: '', code: '', email: '' }; authScreen(); return; }
   const p = await FB.myProfile(user.uid);
-  me = { uid: user.uid, name: (p && p.name) || user.email || 'أنا', code: (p && p.code) || '', email: user.email || '' };
+  me = { uid: user.uid, name: (p && p.name) || user.email || 'أنا', code: (p && p.code) || '', email: user.email || '', photo: (p && p.photo) || '' };
   DB.setMe(me);
   startApp();
 });
@@ -104,6 +107,20 @@ function startApp() {
   chatsSub = FB.watchChats(me.uid, (list) => { applyChats(list); });
   if (blockedSub) blockedSub();
   blockedSub = FB.watchBlocked(me.uid, (ids) => { DB.setBlocked(ids); renderShell(); });
+  if (groupsSub) groupsSub();
+  groupsSub = FB.watchGroups(me.uid, (list) => { applyGroups(list); });
+}
+
+function applyGroups(list) {
+  for (const g of list) {
+    DB.ensureChat(g.id, {
+      isGroup: true, gid: g.id, name: g.name || 'جروب',
+      members: g.members || [], names: g.names || {}, photos: g.photos || {},
+      owner: g.owner || '', last: g.lastMsg || null
+    });
+  }
+  renderShell();
+  if (chat && chat.alive()) chat.sync();
 }
 
 function applyChats(list) {
@@ -116,6 +133,7 @@ function applyChats(list) {
     DB.ensureChat(peer, {
       chatId: c.id,
       name: (c.names && c.names[peer]) || 'طرف',
+      photo: (c.photos && c.photos[peer]) || '',
       last: c.lastMsg || null,
       unread: unread ? 1 : 0,
       lastRead: c.lastRead || {},
@@ -142,7 +160,7 @@ function header() {
     ),
     h('span', { class: 'dot ok' }),
     h('div', { class: 'sp' }),
-    h('button', { class: 'me', onclick: cardSheet }, h('b', { text: me.name || '' })),
+    h('button', { class: 'me', onclick: cardSheet }, avatar(me.name, '', me.photo)),
     h('button', { class: 'iconbtn', html: ICON.settings, onclick: settingsSheet })
   );
 }
@@ -210,13 +228,16 @@ function chatsTab() {
       continue;
     }
     const last = c.last;
+    const badge = c.last && c.last.uid !== me.uid && c.unread ? 'on' : '';
     box.appendChild(h('div', { class: 'row-item', onclick: () => openChat(c.id) },
-      avatar(c.name, c.last && c.last.uid !== me.uid && c.unread ? 'on' : ''),
+      c.isGroup ? avatar(c.name, 'grp ' + badge) : avatar(c.name, badge, c.photo),
       h('div', { class: 'mid' },
         h('div', { class: 'l1' },
           h('div', { class: 'nm', text: c.name }),
           h('div', { class: 'tm', text: last ? fmtWhen(last.at) : '' })),
-        h('div', { class: 'l2' }, h('span', { text: last ? (last.uid === me.uid ? 'أنت: ' : '') + last.text : 'محادثة جديدة' }))),
+        h('div', { class: 'l2' }, h('span', { text: last
+          ? (last.uid === me.uid ? 'أنت: ' : (c.isGroup && last.name ? last.name + ': ' : '')) + (last.sticker ? (stickerById(last.sticker) || {}).emoji || 'استيكر' : last.text)
+          : (c.isGroup ? 'جروب · ' + ((c.members || []).length) + ' أعضاء' : 'محادثة جديدة') }))),
       c.unread ? h('div', { class: 'un', text: String(c.unread) }) : null
     ));
   }
@@ -299,6 +320,14 @@ function openChat(peer) {
     chat = ChatScreen({
       onBack: closeChat,
       onSend: sendText,
+      onSticker: sendSticker,
+      isGroup,
+      photoOf: (id) => (DB.chatOf(id) || {}).photo || '',
+      memberOf: (id, uid) => {
+        const c = DB.chatOf(id) || {};
+        return { name: (c.names || {})[uid] || '', photo: (c.photos || {})[uid] || '' };
+      },
+      onMembers: membersSheet,
       onCall: (p, video) => startCall(p, video),
       onGame: (p) => pickGame(p),
       onTyping: (p) => {
@@ -311,7 +340,26 @@ function openChat(peer) {
     });
   }
   if (msgSub) { try { msgSub(); } catch (e) {} msgSub = null; }
-  if (c.chatId) {
+  if (grpDocSub) { try { grpDocSub(); } catch (e) {} grpDocSub = null; }
+  if (c.isGroup) {
+    grpDocSub = FB.watchGroupDoc(c.gid, (g) => {
+      c.name = g.name || c.name;
+      c.members = g.members || [];
+      c.names = g.names || {};
+      c.photos = g.photos || {};
+      c.owner = g.owner || '';
+      if (chat && chat.pid() === peer) chat.sync();
+      renderShell();
+    });
+    msgSub = FB.watchGroupMessages(c.gid, (list) => {
+      c.msgs = list.map((m) => ({
+        mid: m.mid, uid: m.uid, text: m.text, sticker: m.sticker, name: m.name, photo: m.photo, ts: m.ts,
+        from: m.uid === me.uid ? 'me' : 'them', state: 'read'
+      }));
+      if (chat && chat.pid() === peer) chat.sync();
+    });
+    FB.markGroupRead(c.gid, me.uid);
+  } else if (c.chatId) {
     msgSub = FB.watchMessages(c.chatId, (list) => {
       const peerRead = (c.lastRead && c.lastRead[peer]) || 0;
       c.msgs = list.map((m) => ({
@@ -334,17 +382,142 @@ function closeChat() {
   renderShell();
 }
 
-function sendText(peer, text) {
+function sendText(peer, text) { sendPayload(peer, { text }); }
+
+function sendSticker(peer, id) {
+  playStickerSound(id);
+  sendPayload(peer, { sticker: id });
+}
+
+function sendPayload(peer, payload) {
   const c = DB.chatOf(peer);
-  if (!c || !c.chatId) { toast('مفيش محادثة'); return; }
-  const tmp = { mid: 'tmp' + Date.now(), text, ts: Date.now(), from: 'me', state: 'sent' };
+  if (!c) return;
+  if (!c.isGroup && !c.chatId) { toast('مفيش محادثة'); return; }
+  const tmp = { mid: 'tmp' + Date.now(), text: payload.text || '', sticker: payload.sticker || '', ts: Date.now(), from: 'me', state: 'sent' };
   DB.addMsg(peer, tmp);
-  c.last = { text, uid: me.uid, at: tmp.ts };
-  FB.sendMessage(c.chatId, me.uid, text).then(() => {
-    try { FB.updateDoc(FB.doc(FB.db, 'chats', c.chatId), { lastMsg: { text, uid: me.uid, at: Date.now() } }); } catch (e) {}
-  }).catch(() => toast('الرسالة ماوصلتش، جرّب تاني'));
+  c.last = { text: tmp.text, sticker: tmp.sticker, uid: me.uid, at: tmp.ts, name: me.name };
+  const extra = tmp.sticker ? { sticker: tmp.sticker } : null;
+  if (c.isGroup) {
+    FB.sendGroupMessage(c.gid, me.uid, tmp.text, extra, me).catch(() => toast('الرسالة ماوصلتش، جرّب تاني'));
+  } else {
+    FB.sendMessage(c.chatId, me.uid, tmp.text, extra).then(() => {
+      try {
+        FB.updateDoc(FB.doc(FB.db, 'chats', c.chatId),
+          { lastMsg: { text: tmp.text, uid: me.uid, at: Date.now(), sticker: tmp.sticker } });
+      } catch (e) {}
+    }).catch(() => toast('الرسالة ماوصلتش، جرّب تاني'));
+  }
   if (chat && chat.pid() === peer) chat.sync();
   renderShell();
+}
+
+/* ---------- صورة البروفايل ---------- */
+function pickPhoto(cb) {
+  const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+  document.body.appendChild(inp);
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    inp.remove();
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const S = 256;
+      const cv = document.createElement('canvas');
+      cv.width = S; cv.height = S;
+      const g = cv.getContext('2d');
+      const r = Math.max(S / img.width, S / img.height);
+      const w = img.width * r, hh = img.height * r;
+      g.drawImage(img, (S - w) / 2, (S - hh) / 2, w, hh);
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      let data = cv.toDataURL('image/jpeg', 0.72);
+      if (data.length > MAX_PHOTO) data = cv.toDataURL('image/jpeg', 0.5);
+      if (data.length > MAX_PHOTO) { toast('الصورة كبيرة أوي، جرّب صورة أصغر'); return; }
+      cb(data);
+    };
+    img.onerror = () => { try { URL.revokeObjectURL(url); } catch (e) {} toast('مش قادر أقرا الصورة دي'); };
+    img.src = url;
+  };
+  inp.click();
+}
+
+async function savePhoto(data) {
+  me.photo = data || '';
+  DB.setMe({ photo: me.photo });
+  try { await FB.setPhoto(me.uid, me.photo); } catch (e) { toast('مش قادر أحفظ الصورة'); return; }
+  for (const c of DB.chatList()) {
+    if (c.isGroup) FB.putPhotoInGroup(c.gid, me.uid, me.photo);
+    else if (c.chatId) FB.putPhotoInChat(c.chatId, me.uid, me.photo);
+  }
+  renderShell();
+  if (chat && chat.alive()) chat.sync();
+}
+
+/* ---------- أعضاء الجروب ---------- */
+function membersSheet(gid) {
+  const c = DB.chatOf(gid) || {};
+  const s = sheet('أعضاء ' + (c.name || 'الجروب'));
+  const box = s.querySelector('.sheet');
+  box.appendChild(h('div', { class: 'note', text: 'المفتاح اللي بيدخل بيه أي حد جاي من صاحب الجروب.' }));
+  for (const uid of (c.members || [])) {
+    const nm = (c.names || {})[uid] || 'عضو';
+    box.appendChild(h('div', { class: 'mrow' },
+      avatar(nm, '', (c.photos || {})[uid] || ''),
+      h('div', { class: 'nm', text: nm + (uid === me.uid ? ' (أنت)' : '') }),
+      h('div', { class: 'tagline-sm', text: uid === c.owner ? 'المنشئ' : '' })));
+  }
+  app.appendChild(s);
+}
+
+/* ---------- إنشاء جروب / انضمام ---------- */
+function newGroupSheet() {
+  const s = sheet('جروب جديد');
+  const box = s.querySelector('.sheet');
+  const nI = h('input', { type: 'text', placeholder: 'اسم الجروب', maxlength: 40 });
+  const kI = h('input', { type: 'text', placeholder: 'المفتاح (6 حروف على الأقل)', dir: 'ltr' });
+  const err = h('div', { class: 'note', style: 'color:#ffb4bd' });
+  box.appendChild(h('div', { class: 'field' }, h('label', { text: 'اسم الجروب' }), nI));
+  box.appendChild(h('div', { class: 'field' }, h('label', { text: 'مفتاح الجروب' }), kI));
+  box.appendChild(h('div', { class: 'note', text: 'اللي معاه المفتاح بس يقدر يدخل الجروب. بنخزن بصمة المفتاح (hash) مش المفتاح نفسه.' }));
+  box.appendChild(err);
+  box.appendChild(h('button', { class: 'btn wide', text: 'اعمل الجروب', onclick: async () => {
+    const name = nI.value.trim(), key = kI.value.trim();
+    if (name.length < 2) { err.textContent = 'اكتب اسم الجروب'; return; }
+    if (key.replace(/[\s\-]/g, '').length < 6) { err.textContent = 'المفتاح 6 حروف أو أرقام على الأقل'; return; }
+    err.textContent = 'بنجهّز…';
+    try {
+      const gid = await FB.createGroup(name, key, me);
+      DB.ensureChat(gid, { isGroup: true, gid, name, members: [me.uid], names: { [me.uid]: me.name }, photos: { [me.uid]: me.photo || '' }, owner: me.uid });
+      s.remove();
+      openChat(gid);
+      toast('الجروب جاهز — ابعت المفتاح لأصحابك');
+    } catch (e) { err.textContent = 'مش قادر أعمل الجروب، جرّب تاني'; }
+  } }));
+  app.appendChild(s);
+  setTimeout(() => nI.focus(), 150);
+}
+
+function joinGroupSheet() {
+  const s = sheet('انضم لجروب');
+  const box = s.querySelector('.sheet');
+  const kI = h('input', { type: 'text', placeholder: 'مفتاح الجروب', dir: 'ltr' });
+  const err = h('div', { class: 'note', style: 'color:#ffb4bd' });
+  box.appendChild(h('div', { class: 'field' }, h('label', { text: 'مفتاح الجروب' }), kI));
+  box.appendChild(err);
+  box.appendChild(h('button', { class: 'btn wide', text: 'ادخل', onclick: async () => {
+    const key = kI.value.trim();
+    if (key.replace(/[\s\-]/g, '').length < 6) { err.textContent = 'المفتاح 6 حروف أو أرقام على الأقل'; return; }
+    err.textContent = 'بندوّر…';
+    try {
+      const gid = await FB.joinGroup(key, me);
+      if (!gid) { err.textContent = 'مفيش جروب بالمفتاح ده'; return; }
+      if (!DB.chatOf(gid)) DB.ensureChat(gid, { isGroup: true, gid, name: 'جروب' });
+      s.remove();
+      openChat(gid);
+    } catch (e) { err.textContent = 'مش قادر أدخل الجروب، جرّب تاني'; }
+  } }));
+  app.appendChild(s);
+  setTimeout(() => kI.focus(), 150);
 }
 
 function chatMenu(peer) {
@@ -470,6 +643,14 @@ function startGame(gameId, peer) {
 function cardSheet() {
   const s = sheet('بطاقتي');
   const box = s.querySelector('.sheet');
+  const big = h('div', { class: 'photo-big' });
+  if (me.photo) big.style.backgroundImage = "url('" + me.photo + "')";
+  else big.textContent = (me.name || '?').slice(0, 1);
+  box.appendChild(big);
+  box.appendChild(h('button', { class: 'btn line wide', text: me.photo ? 'غيّر الصورة' : 'حط صورة', onclick: () => {
+    pickPhoto(async (data) => { await savePhoto(data); s.remove(); cardSheet(); toast('اتحفظت صورتك'); });
+  } }));
+  if (me.photo) box.appendChild(h('button', { class: 'btn line sm', text: 'شيل الصورة', onclick: async () => { await savePhoto(''); s.remove(); cardSheet(); } }));
   box.appendChild(h('div', { class: 'kv' }, h('span', { class: 'k', text: 'الاسم' }), h('span', { class: 'v', text: me.name })));
   box.appendChild(h('div', { class: 'code-box', text: me.code || '—' }));
   box.appendChild(h('div', { class: 'note', text: 'ابعت الكود ده للي عايز يكلمك. من غيره محدش يقدر يفتح محادثة معاك.' }));
@@ -481,6 +662,9 @@ function cardSheet() {
 function newChatSheet() {
   const s = sheet('محادثة جديدة');
   const box = s.querySelector('.sheet');
+  box.appendChild(h('div', { class: 'row2' },
+    h('button', { class: 'btn sm wide', text: '+ جروب جديد', onclick: () => { s.remove(); newGroupSheet(); } }),
+    h('button', { class: 'btn sm line wide', text: 'انضم بمفتاح', onclick: () => { s.remove(); joinGroupSheet(); } })));
   const cI = h('input', { type: 'text', placeholder: 'الكود اللي أخده من صاحبك', dir: 'ltr' });
   const err = h('div', { class: 'note', style: 'color:#ffb4bd' });
   box.appendChild(h('div', { class: 'field' }, h('label', { text: 'كود المحادثة' }), cI));

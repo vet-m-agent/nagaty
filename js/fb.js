@@ -6,7 +6,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc,
-  onSnapshot, query, where, serverTimestamp, updateDoc
+  onSnapshot, query, where, serverTimestamp, updateDoc, arrayUnion
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const FB = {
@@ -21,7 +21,7 @@ export const FB = {
 const app = initializeApp(FB);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export { onAuthStateChanged, signOut, updateProfile, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, doc, query, where, serverTimestamp };
+export { onAuthStateChanged, signOut, updateProfile, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, doc, query, where, serverTimestamp, arrayUnion };
 
 /* ---------- الكود السري ---------- */
 export const genCode = () => {
@@ -47,7 +47,7 @@ export const chatIdOf = (a, b) => 'c_' + [a, b].sort().join('_');
 export async function signUp(email, pass, name, code) {
   const cred = await createUserWithEmailAndPassword(auth, email, pass);
   const uid = cred.user.uid;
-  await setDoc(doc(db, 'users', uid), { name, code, email, createdAt: serverTimestamp() });
+  await setDoc(doc(db, 'users', uid), { name, code, email, photo: '', createdAt: serverTimestamp() });
   await setDoc(doc(db, 'codes', await hashCode(code)), { uid, name });
   return uid;
 }
@@ -70,7 +70,7 @@ export async function ensureChat(a, b, nameA, nameB) {
   const ref = doc(db, 'chats', id);
   const cur = await getDoc(ref);
   if (!cur.exists()) {
-    await setDoc(ref, { members: [a, b].sort(), names: { [a]: nameA, [b]: nameB }, createdAt: Date.now(), lastRead: {} });
+    await setDoc(ref, { members: [a, b].sort(), names: { [a]: nameA, [b]: nameB }, photos: {}, createdAt: Date.now(), lastRead: {} });
   }
   return id;
 }
@@ -84,14 +84,15 @@ export function watchMessages(chatId, cb) {
   return onSnapshot(collection(db, 'chats', chatId, 'messages'), (snap) => {
     const list = snap.docs.map((d) => {
       const v = d.data();
-      return { mid: d.id, uid: v.uid, text: v.text || '', ts: (v.ts && v.ts.toMillis) ? v.ts.toMillis() : (v.at || Date.now()) };
+      return { mid: d.id, uid: v.uid, text: v.text || '', sticker: v.sticker || '', name: v.name || '', photo: v.photo || '', ts: (v.ts && v.ts.toMillis) ? v.ts.toMillis() : (v.at || Date.now()) };
     });
     list.sort((x, y) => x.ts - y.ts);
     cb(list);
   }, (err) => { console.error('watchMessages', err); });
 }
-export async function sendMessage(chatId, uid, text) {
-  return addDoc(collection(db, 'chats', chatId, 'messages'), { uid, text, ts: serverTimestamp(), at: Date.now() });
+export async function sendMessage(chatId, uid, text, extra) {
+  return addDoc(collection(db, 'chats', chatId, 'messages'),
+    Object.assign({ uid, text, ts: serverTimestamp(), at: Date.now() }, extra || {}));
 }
 export async function markRead(chatId, uid) {
   try { await updateDoc(doc(db, 'chats', chatId), { ['lastRead.' + uid]: Date.now() }); } catch (e) {}
@@ -140,4 +141,91 @@ export class Sig {
       Object.assign({ from: this.me, to, at: Date.now() }, payload));
   }
   stop() { if (this.unsub) { try { this.unsub(); } catch (e) {} } }
+}
+
+
+/* ---------- صورة البروفايل ---------- */
+export async function setPhoto(uid, photo) {
+  await updateDoc(doc(db, 'users', uid), { photo: photo || '' });
+}
+export async function putPhotoInChat(chatId, uid, photo) {
+  try { await updateDoc(doc(db, 'chats', chatId), { ['photos.' + uid]: photo || '' }); } catch (e) {}
+}
+export async function putPhotoInGroup(gid, uid, photo) {
+  try { await updateDoc(doc(db, 'groups', gid), { ['photos.' + uid]: photo || '' }); } catch (e) {}
+}
+
+/* ---------- جروبات بمفتاح ---------- */
+export const groupHash = (key) => hashCode('group|' + key);
+
+export async function createGroup(name, key, me) {
+  const hash = await groupHash(key);
+  const ref = await addDoc(collection(db, 'groups'), {
+    name,
+    owner: me.uid,
+    keyHash: hash,
+    members: [me.uid],
+    names: { [me.uid]: me.name },
+    photos: { [me.uid]: me.photo || '' },
+    createdAt: Date.now()
+  });
+  await setDoc(doc(db, 'groupKeys', hash), { gid: ref.id, name });
+  return ref.id;
+}
+
+// بيرجّع gid لو المفتاح صح، وnull لو مفيش جروب بالمفتاح ده
+export async function joinGroup(key, me) {
+  const hash = await groupHash(key);
+  const kd = await getDoc(doc(db, 'groupKeys', hash));
+  if (!kd.exists()) return null;
+  const gid = kd.data().gid;
+  try {
+    const cur = await getDoc(doc(db, 'groups', gid));
+    if (cur.exists() && (cur.data().members || []).indexOf(me.uid) >= 0) return gid;
+  } catch (e) {}
+  await updateDoc(doc(db, 'groups', gid), {
+    members: arrayUnion(me.uid),
+    ['names.' + me.uid]: me.name,
+    ['photos.' + me.uid]: me.photo || '',
+    joinedWith: hash
+  });
+  return gid;
+}
+
+export function watchGroups(uid, cb) {
+  const q = query(collection(db, 'groups'), where('members', 'array-contains', uid));
+  return onSnapshot(q, (snap) => {
+    cb(snap.docs.map((d) => Object.assign({ id: d.id }, d.data())));
+  }, (err) => { console.error('watchGroups', err); });
+}
+
+export function watchGroupDoc(gid, cb) {
+  return onSnapshot(doc(db, 'groups', gid), (d) => { if (d.exists()) cb(Object.assign({ id: d.id }, d.data())); }, () => {});
+}
+
+export function watchGroupMessages(gid, cb) {
+  return onSnapshot(collection(db, 'groups', gid, 'messages'), (snap) => {
+    const list = snap.docs.map((d) => {
+      const v = d.data();
+      return {
+        mid: d.id, uid: v.uid, text: v.text || '', sticker: v.sticker || '',
+        name: v.name || '', photo: v.photo || '',
+        ts: (v.ts && v.ts.toMillis) ? v.ts.toMillis() : (v.at || Date.now())
+      };
+    });
+    list.sort((x, y) => x.ts - y.ts);
+    cb(list);
+  }, (err) => { console.error('watchGroupMessages', err); });
+}
+
+export async function sendGroupMessage(gid, uid, text, extra, me) {
+  await addDoc(collection(db, 'groups', gid, 'messages'),
+    Object.assign({ uid, text, name: (me && me.name) || '', photo: (me && me.photo) || '', ts: serverTimestamp(), at: Date.now() }, extra || {}));
+  try {
+    await updateDoc(doc(db, 'groups', gid), { lastMsg: { text, uid, at: Date.now(), sticker: (extra && extra.sticker) || '' } });
+  } catch (e) {}
+}
+
+export async function markGroupRead(gid, uid) {
+  try { await updateDoc(doc(db, 'groups', gid), { ['lastRead.' + uid]: Date.now() }); } catch (e) {}
 }
