@@ -190,6 +190,7 @@ export async function createGroup(name, key, me) {
     members: [me.uid],
     names: { [me.uid]: me.name },
     photos: { [me.uid]: me.photo || '' },
+    status: { [me.uid]: 'approved' },
     createdAt: Date.now()
   });
   await setDoc(doc(db, 'groupKeys', hash), { gid: ref.id, name });
