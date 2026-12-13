@@ -243,3 +243,6 @@ input,textarea{font-family:inherit;font-size:16px}
 .ch-pc.b{color:#0d1824;text-shadow:0 1px 1px rgba(255,255,255,.25)}
 .ring{width:64%;height:64%;border-radius:50%;border:1px dashed rgba(255,255,255,.16);position:absolute}
 .ring.p0{border-color:rgba(99,179,255,.45)}.ring.p1{border-color:rgba(255,177,92,.45)}
+
+.segbtn{padding:9px 13px;font-size:12.5px;font-weight:700;color:var(--muted);border-radius:9px}
+.segbtn.on{background:var(--green);color:#04211a}

@@ -1,8 +1,8 @@
-const CACHE = 'nagaty-v2';
+const CACHE = 'nagaty-v4';
 const SHELL = [
-  './', './index.html', './css/app.css', './js/app.js', './js/net.js', './js/store.js', './js/games.js',
+  './', './index.html', './css/app.css', './js/app.js', './js/fb.js', './js/rtc.js', './js/store.js', './js/games.js', './js/ui.js', './js/chat.js', './js/call.js', './js/gamesview.js',
   './js/games/xo.js', './js/games/dominoes.js', './js/games/snakes.js', './js/games/ludo.js', './js/games/chess.js',
-  './vendor/peerjs.min.js', './vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'
+  './vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
