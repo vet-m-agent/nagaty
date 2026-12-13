@@ -53,7 +53,11 @@ export const ICON = {
   user: svg('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
   lock: svg('<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   trash: svg('<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/>'),
-  ban: svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>')
+  ban: svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
+  smile: svg('<circle cx="12" cy="12" r="8.6"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><path d="M9 9.6h.01M15 9.6h.01"/>'),
+  users: svg('<circle cx="9" cy="8.5" r="3.2"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0"/><path d="M16.2 6.2a3 3 0 0 1 0 5.6M17.6 14.4a5.6 5.6 0 0 1 3.6 5.1"/>'),
+  camera: svg('<path d="M4 8.5h3l1.4-2h7.2l1.4 2h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/>'),
+  key: svg('<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M15.5 12v2.5"/>')
 };
 
 export function iconEl(name, size) {
@@ -69,8 +73,11 @@ export const initial = (name) => {
   return s ? s[0] : '?';
 };
 
-export function avatar(name, cls) {
-  return h('div', { class: 'av' + (cls ? ' ' + cls : ''), text: initial(name) });
+export function avatar(name, cls, photo) {
+  const n = h('div', { class: 'av' + (cls ? ' ' + cls : '') + (photo ? ' img' : '') });
+  if (photo) n.style.backgroundImage = "url('" + photo + "')";
+  else n.textContent = initial(name);
+  return n;
 }
 
 const AR = 'ar-EG-u-nu-latn';
