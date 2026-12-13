@@ -70,7 +70,11 @@ function authScreen() {
   };
 
   app.replaceChildren(h('div', { class: 'gate' },
-    h('div', { class: 'logo' }, h('div', { class: 'mark', html: ICON.shield }), h('h1', { text: '7amlagaa' })),
+    h('div', { class: 'logo' },
+      h('div', { class: 'mark' }, h('img', { src: 'icons/icon.svg', alt: '', style: 'width:100%;height:100%' })),
+      h('h1', { text: '7amlagaa' }),
+      h('div', { class: 'tagline', style: 'color:var(--green);font-weight:700;font-size:13px', text: 'لمة صحاب بتتشات' })
+    ),
     h('div', { class: 'seg', style: 'align-self:center;margin-bottom:4px' }, bIn, bUp),
     h('div', { class: 'field' }, h('label', { text: 'البريد الإلكتروني' }), emailI),
     h('div', { class: 'field' }, h('label', { text: 'كلمة السر' }), passI),
@@ -132,7 +136,10 @@ function renderShell() {
 
 function header() {
   return h('div', { class: 'hdr' },
-    h('div', { class: 'title', text: '7amlagaa' }),
+    h('div', { class: 'brand' },
+      h('div', { class: 'title', text: '7amlagaa' }),
+      h('div', { class: 'tagline', text: 'لمة صحاب بتتشات' })
+    ),
     h('span', { class: 'dot ok' }),
     h('div', { class: 'sp' }),
     h('button', { class: 'me', onclick: cardSheet }, h('b', { text: me.name || '' })),
@@ -536,3 +543,9 @@ gameHost = new GameHost({
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); });
 }
+
+/* السبلاش */
+setTimeout(() => {
+  const sp = document.getElementById('splash');
+  if (sp) { sp.classList.add('hide'); setTimeout(() => sp.remove(), 600); }
+}, 1100);
