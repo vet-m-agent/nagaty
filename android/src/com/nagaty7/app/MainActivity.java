@@ -24,44 +24,85 @@ import java.io.InputStream;
 public class MainActivity extends Activity {
   static final String REMOTE = "https://vet-m-agent.github.io/nagaty/";
   static final String LOCAL = "https://nagaty.local/";
+  static final String TRUSTED_HOST = "vet-m-agent.github.io";
   static final int REQ_MIC = 1;
   private WebView web;
   private boolean offlineTried = false;
   private PermissionRequest pending = null;
 
-  // الميكروفون بيتطلب بس لما الصفحة نفسها تطلبه (زرار الصوت في الغرفة)،
-  // وبس لو الصفحة على https://vet-m-agent.github.io/games/
-  private static boolean isOurGamePage(Uri origin) {
-    if (origin == null) return false;
-    if (!"https".equals(origin.getScheme())) return false;
-    if (!"vet-m-agent.github.io".equals(origin.getHost())) return false;
-    String path = origin.getPath();
-    return path != null && path.startsWith("/nagaty/");
+  // أندرويد بيرجّع الـorigin من غير المسار (scheme + host + port بس)،
+  // فالمقارنة لازم تكون على التلاتة دول بالظبط، والمسار لازم يكون فاضي.
+  static boolean isTrustedOrigin(String scheme, String host, int port, String path) {
+    if (scheme == null || host == null) return false;
+    if (!"https".equalsIgnoreCase(scheme)) return false;
+    if (!TRUSTED_HOST.equalsIgnoreCase(host)) return false;
+    if (port != -1) return false;
+    if (path == null) return true;
+    return path.length() == 0 || "/".equals(path);
   }
 
-  private static boolean wantsAudioOnly(PermissionRequest r) {
-    String[] res = r.getResources();
-    if (res == null || res.length == 0) return false;
-    for (String one : res) {
-      if (!PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(one)) return false;
+  static boolean isTrustedOrigin(Uri o) {
+    if (o == null) return false;
+    return isTrustedOrigin(o.getScheme(), o.getHost(), o.getPort(), o.getPath());
+  }
+
+  // المايك والكاميرا بس. أي resource تاني في الطلب => رفض الطلب كله (null).
+  static String[] allowedResources(String[] requested) {
+    if (requested == null || requested.length == 0) return null;
+    java.util.List<String> give = new java.util.ArrayList<String>();
+    for (String one : requested) {
+      if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(one)) give.add(one);
+      else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(one)) give.add(one);
+      else return null;
     }
-    return true;
+    return give.isEmpty() ? null : give.toArray(new String[0]);
+  }
+
+  private void handlePermissionRequest(PermissionRequest r) {
+    if (r == null) return;
+    if (!isTrustedOrigin(r.getOrigin())) { r.deny(); return; }
+    String[] allowed = allowedResources(r.getResources());
+    if (allowed == null) { r.deny(); return; }
+    boolean wantsAudio = false;
+    boolean wantsVideo = false;
+    for (String one : allowed) {
+      if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(one)) wantsAudio = true;
+      else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(one)) wantsVideo = true;
+    }
+    java.util.List<String> need = new java.util.ArrayList<String>();
+    if (wantsAudio && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+      need.add(Manifest.permission.RECORD_AUDIO);
+    if (wantsVideo && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+      need.add(Manifest.permission.CAMERA);
+    if (need.isEmpty()) { r.grant(allowed); return; }
+    // لو فيه طلب قديم لسه معلّق، اقفله الأول عشان مايفضلش واقف للأبد
+    if (pending != null && pending != r) {
+      try { pending.deny(); } catch (Throwable ignored) { }
+    }
+    pending = r;
+    requestPermissions(need.toArray(new String[0]), REQ_MIC);
   }
 
   @Override
   public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
     super.onRequestPermissionsResult(code, perms, res);
-    if (code != REQ_MIC || pending == null) return;
-    boolean ok = res != null && res.length > 0;
-    if (ok) for (int one : res) if (one != PackageManager.PERMISSION_GRANTED) ok = false;
-    if (ok) {
-      java.util.List<String> give = new java.util.ArrayList<String>();
-      for (String one : pending.getResources()) give.add(one);
-      pending.grant(give.toArray(new String[0]));
-    } else {
-      pending.deny();
-    }
+    if (code != REQ_MIC) return;
+    PermissionRequest p = pending;
     pending = null;
+    if (p == null) return;
+    try {
+      boolean ok = res != null && res.length > 0;
+      if (ok) for (int one : res) if (one != PackageManager.PERMISSION_GRANTED) ok = false;
+      if (ok) {
+        String[] allowed = allowedResources(p.getResources());
+        if (allowed != null) p.grant(allowed);
+        else p.deny();
+      } else {
+        p.deny();
+      }
+    } catch (Throwable t) {
+      try { p.deny(); } catch (Throwable ignored) { }
+    }
   }
 
   private static String mime(String path) {
@@ -97,24 +138,12 @@ public class MainActivity extends Activity {
       public void onPermissionRequest(final PermissionRequest r) {
         runOnUiThread(new Runnable() {
           public void run() {
-            if (!isOurGamePage(r.getOrigin())) { r.deny(); return; }
-            java.util.List<String> need = new java.util.ArrayList<String>();
-            java.util.List<String> give = new java.util.ArrayList<String>();
-            for (String one : r.getResources()) {
-              if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(one)) {
-                give.add(one);
-                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-                  need.add(Manifest.permission.RECORD_AUDIO);
-              } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(one)) {
-                give.add(one);
-                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
-                  need.add(Manifest.permission.CAMERA);
-              }
+            try {
+              handlePermissionRequest(r);
+            } catch (Throwable t) {
+              // أي خطأ غير متوقع => رفض الطلب بدل ما التطبيق يقع
+              try { r.deny(); } catch (Throwable ignored) { }
             }
-            if (give.isEmpty()) { r.deny(); return; }
-            if (need.isEmpty()) { r.grant(give.toArray(new String[0])); return; }
-            pending = r;
-            requestPermissions(need.toArray(new String[0]), REQ_MIC);
           }
         });
       }
@@ -144,7 +173,7 @@ public class MainActivity extends Activity {
         if (u == null) return false;
         String url = u.toString();
         if (url.startsWith(LOCAL)) return false;
-        if ("vet-m-agent.github.io".equals(u.getHost())) return false;
+        if (TRUSTED_HOST.equals(u.getHost())) return false;
         try {
           startActivity(new Intent(Intent.ACTION_VIEW, u));
         } catch (Exception ignored) { }
