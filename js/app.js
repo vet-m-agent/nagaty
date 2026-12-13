@@ -420,6 +420,7 @@ function openChat(peer) {
     rtcFor(peer);
   }
   chat.open(peer);
+  window.__chatId = c.chatId || '';
   renderShell();
 }
 

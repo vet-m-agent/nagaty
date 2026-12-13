@@ -141,8 +141,10 @@ export class Sig {
   }
   on(fn) { this.handlers.push(fn); }
   start() {
+    this.stopped = false;
     const col = collection(db, 'chats', this.chatId, 'signal');
     this.unsub = onSnapshot(col, (snap) => {
+      this.tries = 0;
       snap.docChanges().forEach(async (ch) => {
         if (ch.type !== 'added') return;
         const v = ch.doc.data();
@@ -151,13 +153,21 @@ export class Sig {
         try { await deleteDoc(ch.doc.ref); } catch (e) {}
         this.handlers.forEach((h) => { try { h(v); } catch (e) {} });
       });
-    }, (e) => console.error('sig', e));
+    }, (e) => {
+      // لو الاستماع اتفصل (مثلاً المحادثة لسه مش معتمدة وقت الإنشاء) نعيد المحاولة
+      if (this.stopped) return;
+      this.tries = (this.tries || 0) + 1;
+      if (this.tries > 8) { console.error('sig', (e && e.code) || '', (e && e.message) || ''); return; }
+      try { if (this.unsub) this.unsub(); } catch (x) {}
+      this.unsub = null;
+      setTimeout(() => { if (!this.stopped && !this.unsub) this.start(); }, 1500);
+    });
   }
   async send(to, payload) {
     await addDoc(collection(db, 'chats', this.chatId, 'signal'),
       Object.assign({ from: this.me, to, at: Date.now() }, payload));
   }
-  stop() { if (this.unsub) { try { this.unsub(); } catch (e) {} } }
+  stop() { this.stopped = true; if (this.unsub) { try { this.unsub(); } catch (e) {} } this.unsub = null; }
 }
 
 
