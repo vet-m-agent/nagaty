@@ -68,8 +68,9 @@ export async function uidFromCode(code) {
 export async function ensureChat(a, b, nameA, nameB) {
   const id = chatIdOf(a, b);
   const ref = doc(db, 'chats', id);
-  const cur = await getDoc(ref);
-  if (!cur.exists()) {
+  let cur = null;
+  try { cur = await getDoc(ref); } catch (e) { cur = null; }
+  if (!cur || !cur.exists()) {
     await setDoc(ref, {
       members: [a, b].sort(),
       names: { [a]: nameA, [b]: nameB },
