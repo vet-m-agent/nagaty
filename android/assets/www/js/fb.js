@@ -160,6 +160,12 @@ export const groupHash = (key) => hashCode('group|' + key);
 
 export async function createGroup(name, key, me) {
   const hash = await groupHash(key);
+  const taken = await getDoc(doc(db, 'groupKeys', hash));
+  if (taken.exists()) {
+    const e = new Error('key-taken');
+    e.code = 'key-taken';
+    throw e;
+  }
   const ref = await addDoc(collection(db, 'groups'), {
     name,
     owner: me.uid,

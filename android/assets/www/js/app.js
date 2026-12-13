@@ -495,7 +495,11 @@ function newGroupSheet() {
       s.remove();
       openChat(gid);
       toast('الجروب جاهز — ابعت المفتاح لأصحابك');
-    } catch (e) { err.textContent = 'مش قادر أعمل الجروب، جرّب تاني'; }
+    } catch (e) {
+      err.textContent = (e && e.code === 'key-taken')
+        ? 'المفتاح ده مستعمل، اختار مفتاح تاني'
+        : 'مش قادر أعمل الجروب، جرّب تاني';
+    }
   } }));
   app.appendChild(s);
   setTimeout(() => nI.focus(), 150);
