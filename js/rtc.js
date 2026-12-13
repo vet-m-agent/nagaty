@@ -36,7 +36,7 @@ export class Rtc {
     this._wireDc(dc);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    this.sig.send(null, { pc: 'dc', type: 'offer', sdp: pc.localDescription });
+    this.sig.send(null, { pc: 'dc', type: 'offer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
     return null;
   }
 
@@ -70,7 +70,7 @@ export class Rtc {
           await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
           const ans = await pc.createAnswer();
           await pc.setLocalDescription(ans);
-          this.sig.send(null, { pc: 'dc', type: 'answer', sdp: pc.localDescription });
+          this.sig.send(null, { pc: 'dc', type: 'answer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
           this._flush('dc');
         }
       } else if (m.type === 'answer' && this.dcPc) {
@@ -121,7 +121,7 @@ export class Rtc {
     stream.getTracks().forEach((t) => pc.addTrack(t, stream));
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    this.sig.send(null, { pc: 'call', type: 'offer', sdp: pc.localDescription, video: !!video, callId: this.callId });
+    this.sig.send(null, { pc: 'call', type: 'offer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, video: !!video, callId: this.callId });
   }
 
   async answerCall(sdp, stream) {
@@ -134,7 +134,7 @@ export class Rtc {
     if (stream) stream.getTracks().forEach((t) => pc.addTrack(t, stream));
     const ans = await pc.createAnswer();
     await pc.setLocalDescription(ans);
-    this.sig.send(null, { pc: 'call', type: 'answer', sdp: pc.localDescription });
+    this.sig.send(null, { pc: 'call', type: 'answer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
     this._flush('call');
   }
 
