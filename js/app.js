@@ -71,7 +71,7 @@ function authScreen() {
 
   app.replaceChildren(h('div', { class: 'gate' },
     h('div', { class: 'logo' },
-      h('div', { class: 'mark' }, h('img', { src: 'icons/icon.svg', alt: '', style: 'width:100%;height:100%' })),
+      h('div', { class: 'mark' }, h('img', { src: 'icons/icon-192.png', alt: '', style: 'width:100%;height:100%' })),
       h('h1', { text: '7amlagaa' }),
       h('div', { class: 'tagline', style: 'color:var(--green);font-weight:700;font-size:13px', text: 'لمة صحاب بتتشات' })
     ),
