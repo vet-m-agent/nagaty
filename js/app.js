@@ -7,7 +7,7 @@ import { GAMES, GAME_ICON, gameById, GameHost } from './games.js';
 import { ChatScreen } from './chat.js';
 import { callView } from './call.js';
 import { gameView } from './gamesview.js';
-import { createRoom, joinRoom, roomView } from './room.js';
+import { createRoom, joinRoom, roomView, GAME_NAMES } from './room.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import { THEMES, getTheme, setTheme, applyTheme } from './theme.js';
 import * as Stories from './stories.js';
@@ -491,7 +491,7 @@ function playTab() {
       h('button', { class: 'btn line', text: 'انضم بكود', onclick: () => joinSheet() }))));
   const grid = h('div', { class: 'tiles' });
   for (const g of GAMES) {
-    grid.appendChild(h('button', { class: 'tile', onclick: () => pickOpponent(g.id) },
+    grid.appendChild(h('button', { class: 'tile', onclick: () => gameRoomSheet(g.id) },
       h('span', { class: 'em', html: GAME_ICON[g.id] || '' }), h('span', { text: g.title })));
   }
   box.appendChild(grid);
@@ -949,7 +949,7 @@ function paintGame() {
 
 async function makeRoom() {
   try {
-    const code = await createRoom(me.uid, me.name);
+    const code = await createRoom(me.uid, me.name, 'dominoes');
     openRoom(code);
   } catch (e) { toast('مش قادر أعمِل غرفة — جرّب تاني'); }
 }
@@ -986,6 +986,28 @@ function closeRoom() {
   try { if (roomEl.__stop) roomEl.__stop(); } catch (e) {}
   roomEl.remove();
   roomEl = null;
+}
+
+// كل لعبة بتفتح غرفة بكود: اعمل غرفة أو انضم بكود
+function gameRoomSheet(gameId) {
+  const nm = GAME_NAMES[gameId] || 'لعبة';
+  const s = sheet(nm + ' أونلاين');
+  const box = s.querySelector('.sheet');
+  box.appendChild(h('div', { class: 'note', text: 'غرفة بكود، الحركة بتوصل فورًا، ودردشة وصوت جانب اللعبة.' }));
+  box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة', onclick: async () => {
+    s.remove();
+    try { openRoom(await createRoom(me.uid, me.name, gameId)); }
+    catch (e) { toast('مش قادر أعمِل غرفة — جرّب تاني'); }
+  } }));
+  const inp = h('input', { type: 'text', placeholder: 'كود الغرفة', autocomplete: 'off', style: 'text-transform:uppercase' });
+  box.appendChild(h('div', { class: 'field' }, inp));
+  box.appendChild(h('button', { class: 'btn line wide', text: 'انضم بكود', onclick: async () => {
+    const r = await joinRoom(inp.value, me.uid, me.name);
+    if (!r.ok) { toast(r.err || 'مش قادر أدخل'); return; }
+    s.remove();
+    openRoom(r.code);
+  } }));
+  app.appendChild(s);
 }
 
 function pickOpponent(gameId) {
