@@ -1,0 +1,12 @@
+#!/bin/bash
+# يجمّع مجلد public اللي بيترفع على Firebase Hosting من ملفات الريبو
+set -e
+cd "$(dirname "$0")"
+rm -rf public
+mkdir -p public
+cp -r index.html sw.js css js icons vendor sounds public/
+cp manifest.webmanifest public/manifest.webmanifest
+# على أصل hamlagaa.web.app التطبيق على الجذر، مش على /nagaty/
+sed -i 's#"id": "/nagaty/"#"id": "/"#; s#"start_url": "/nagaty/"#"start_url": "/"#; s#"scope": "/nagaty/"#"scope": "/"#' public/manifest.webmanifest
+[ -f 7amlagaa.apk ] && cp 7amlagaa.apk public/7amlagaa.apk
+echo "public: $(find public -type f | wc -l) files, $(du -sh public | cut -f1)"

@@ -22,9 +22,9 @@ import java.io.IOException;
 import java.io.InputStream;
 
 public class MainActivity extends Activity {
-  static final String REMOTE = "https://vet-m-agent.github.io/nagaty/";
+  static final String REMOTE = "https://hamlagaa.web.app/";
   static final String LOCAL = "https://nagaty.local/";
-  static final String TRUSTED_HOST = "vet-m-agent.github.io";
+  static final String TRUSTED_HOST = "hamlagaa.web.app";
   static final int REQ_MIC = 1;
   private WebView web;
   private boolean offlineTried = false;

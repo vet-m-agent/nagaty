@@ -18,7 +18,7 @@ public class MainActivityTest {
   }
 
   public static void main(String[] a) {
-    String H = "vet-m-agent.github.io";
+    String H = "hamlagaa.web.app";
     eq("origin بلا مسار", MainActivity.isTrustedOrigin("https", H, -1, null), true);
     eq("origin بمسار فاضي", MainActivity.isTrustedOrigin("https", H, -1, ""), true);
     eq("origin بشرطة", MainActivity.isTrustedOrigin("https", H, -1, "/"), true);
