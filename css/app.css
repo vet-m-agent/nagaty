@@ -975,3 +975,6 @@ body.has-content .brandwm{display:none}
 .dm-emo{background:rgba(240,199,94,.14);border:1px solid rgba(240,199,94,.4);color:#F6E3B4}
 .dm-nm{color:#FFF3D8}
 .dm-prow{color:#E8D9B8}
+.dm-table .rhand{justify-content:safe center;padding-inline:8px}
+.dm-panel .dm-pinfo{direction:rtl}
+.dm-prow{flex-direction:row-reverse}
