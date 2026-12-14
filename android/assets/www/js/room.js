@@ -1,16 +1,21 @@
-// غرفة دومينو أونلاين: الغرفة على Firestore، الحركة بتوصل للطرف التاني فورًا،
-// وفيها شات جانب اللعبة وزرار صوت اختياري. البنية عامة تقدر تشيل ألعاب تانية.
-import { db, doc, collection, getDoc, getDocs, setDoc, updateDoc, onSnapshot, query, orderBy, limit, runTransaction, serverTimestamp } from './fb.js';
+// غرف الألعاب أونلاين: الحالة في Firestore، الحركة بتوصل فورًا، شات جانب اللعبة، وزرار صوت.
+// البنية عامة: كل لعبة عندها قواعد (init/apply/status) وشاشة رسم، والغرفة واحدة للكل.
+import { db, doc, collection, getDoc, setDoc, updateDoc, onSnapshot, query, orderBy, limit, runTransaction } from './fb.js';
 import { h, ICON, toast, fmtTime } from './ui.js';
 import dominoes from './games/dominoes.js';
+import xo from './xo.js';
+import snakes, { LADDERS, SNAKES, GOAL } from './snakes.js';
+
+const RULES = { dominoes, xo, snakes };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان' };
+export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
+const CHAT = (code) => collection(db, 'rooms', code, 'chat');
 
-// Firestore مش بيقبل مصفوفة جوه مصفوفة، وإيد اللاعبين [[..],[..]] —
-// فبنخزّنها ككائن {0:..,1:..} وبترجع مصفوفة عند القراءة.
+// Firestore مش بيقبل مصفوفة جوه مصفوفة (إيد الدومينو) — بنخزّنها ككائن
 const pack = (s) => Object.assign({}, s, { hands: { 0: (s.hands && s.hands[0]) || [], 1: (s.hands && s.hands[1]) || [] } });
 const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || [], (s.hands && s.hands[1]) || []] });
-const CHAT = (code) => collection(db, 'rooms', code, 'chat');
 
 export function newCode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -19,14 +24,15 @@ export function newCode() {
   return s;
 }
 
-export async function createRoom(uid, name) {
+export async function createRoom(uid, name, gameId) {
+  const gid = RULES[gameId] ? gameId : 'dominoes';
   for (let i = 0; i < 5; i++) {
     const code = newCode();
     const ref = ROOM(code);
     const cur = await getDoc(ref);
     if (cur.exists()) continue;
     await setDoc(ref, {
-      gameId: 'dominoes', code, seats: [uid], names: { [uid]: name || 'لاعب' },
+      gameId: gid, code, seats: [uid], names: { [uid]: name || 'لاعب' },
       state: null, version: 0, createdAt: Date.now(), updatedAt: Date.now(),
       seen: { [uid]: Date.now() }, host: uid
     });
@@ -37,23 +43,22 @@ export async function createRoom(uid, name) {
 
 export async function joinRoom(code, uid, name) {
   const c = String(code || '').trim().toUpperCase();
-  if (!c) return { err: 'اكتب كود اللمّة' };
+  if (!c) return { err: 'اكتب كود الغرفة' };
   const ref = ROOM(c);
   const cur = await getDoc(ref);
   if (!cur.exists()) return { err: 'مفيش غرفة بالكود ده' };
   const d = cur.data();
   const seats = d.seats || [];
-  if (seats.indexOf(uid) >= 0) return { ok: true, code: c };
+  if (seats.indexOf(uid) >= 0) return { ok: true, code: c, gameId: d.gameId };
   if (seats.length >= 2) return { err: 'الغرفة مليانة بلاعبين' };
   await updateDoc(ref, { seats: seats.concat([uid]), ['names.' + uid]: name || 'لاعب', ['seen.' + uid]: Date.now(), updatedAt: Date.now() });
-  return { ok: true, code: c };
+  return { ok: true, code: c, gameId: d.gameId };
 }
 
 export function watchRoom(code, cb) {
   return onSnapshot(ROOM(code), (d) => { cb(d.exists() ? Object.assign({ id: d.id }, d.data()) : null); }, () => {});
 }
 
-// المضيف بيوزّع أول ما يبقى فيه لاعبين
 async function dealIfReady(code, uid) {
   await runTransaction(db, async (tx) => {
     const ref = ROOM(code);
@@ -62,8 +67,9 @@ async function dealIfReady(code, uid) {
     const v = d.data();
     if ((v.seats || []).length < 2 || v.state) return;
     if (v.seats[0] !== uid) return;
-    const st = dominoes.init();
-    tx.update(ref, { state: pack(st), version: (v.version || 0) + 1, updatedAt: Date.now() });
+    const rules = RULES[v.gameId] || dominoes;
+    const st = rules.init();
+    tx.update(ref, { state: v.gameId === 'dominoes' ? pack(st) : st, version: (v.version || 0) + 1, updatedAt: Date.now() });
   });
 }
 
@@ -78,9 +84,14 @@ export async function act(code, uid, action) {
       const seat = seats.indexOf(uid);
       if (seat < 0) throw new Error('انت مش في الغرفة');
       if (!v.state) throw new Error('اللعبة لسه مجهزة');
-      const res = dominoes.apply(unpack(v.state), action, seat);
+      const rules = RULES[v.gameId] || dominoes;
+      const cur = v.gameId === 'dominoes' ? unpack(v.state) : v.state;
+      const res = rules.apply(cur, action, seat);
       if (res.error) throw new Error(res.error);
-      tx.update(ref, { state: pack(res.state), version: (v.version || 0) + 1, updatedAt: Date.now(), last: { uid, ts: Date.now() } });
+      tx.update(ref, {
+        state: v.gameId === 'dominoes' ? pack(res.state) : res.state,
+        version: (v.version || 0) + 1, updatedAt: Date.now(), last: { uid, ts: Date.now() }
+      });
     });
     return { ok: true };
   } catch (e) {
@@ -103,7 +114,7 @@ export function heartbeat(code, uid) {
   try { updateDoc(ROOM(code), { ['seen.' + uid]: Date.now() }).catch(() => {}); } catch (e) {}
 }
 
-/* ---------- رسم الحجر ---------- */
+/* ---------- أحجار الدومينو ---------- */
 const POS = {
   0: [], 1: [[2, 2]], 2: [[1, 1], [3, 3]], 3: [[1, 1], [2, 2], [3, 3]],
   4: [[1, 1], [1, 3], [3, 1], [3, 3]], 5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
@@ -111,112 +122,184 @@ const POS = {
 };
 function halfEl(n) {
   const g = h('div', { class: 'dh' });
-  for (const [r, c] of (POS[n] || [])) {
-    g.appendChild(h('i', { class: 'dp', style: 'grid-area:' + r + '/' + c }));
-  }
+  for (const [r, c] of (POS[n] || [])) g.appendChild(h('i', { class: 'dp', style: 'grid-area:' + r + '/' + c }));
   return g;
 }
-function tileEl(t, cls) {
-  return h('div', { class: 'dm-t ' + (cls || '') }, halfEl(t.a), h('span', { class: 'ddiv' }), halfEl(t.b));
-}
+function tileEl(t, cls) { return h('div', { class: 'dm-t ' + (cls || '') }, halfEl(t.a), h('span', { class: 'ddiv' }), halfEl(t.b)); }
 
 /* ---------- شاشة الغرفة ---------- */
 export function roomView(deps) {
   const { code, uid } = deps;
   const root = h('div', { class: 'roomview' });
-  let room = null, chat = [], sub = null, chatSub = null, hb = null, lastVersion = -1, curOpp = null;
+  let room = null, chat = [], sub = null, chatSub = null, hb = null, curOpp = null;
 
-  const hdrName = h('div', { class: 'n', text: 'دومينو' });
-  const hdrSub = h('div', { class: 's', text: 'بنتوصل…' });
-  const dot = h('span', { class: 'dot' });
-  const voiceBtn = h('button', { class: 'iconbtn', html: ICON.phone, title: 'كول صوتي', onclick: () => { if (curOpp) deps.onVoice(curOpp); } });
-  const chatBtn = h('button', { class: 'iconbtn', html: ICON.chats, title: 'الشات', onclick: () => toggleChat() });
-
-  root.appendChild(h('div', { class: 'hdr' },
-    h('button', { class: 'iconbtn', html: ICON.back, onclick: () => deps.onExit() }),
-    h('div', { class: 'who' }, hdrName, hdrSub),
+  const titleEl = h('div', { class: 'rg-t', text: 'لعبة' });
+  const chipEl = h('div', { class: 'rg-chip' });
+  const voiceBtn = h('button', { class: 'rg-ic', html: ICON.phone, title: 'مكالمة صوتية', onclick: () => { if (curOpp) deps.onVoice(curOpp); } });
+  const chatBtn = h('button', { class: 'rg-ic', html: ICON.chats, title: 'دردشة', onclick: () => toggleChat() });
+  root.appendChild(h('div', { class: 'rg-hdr' },
+    h('button', { class: 'rg-ic', html: ICON.back, onclick: () => deps.onExit() }),
+    h('div', { class: 'rg-hdr-mid' }, titleEl, chipEl),
     voiceBtn, chatBtn));
 
-  const turnBar = h('div', { class: 'turnbar' });
-  const board = h('div', { class: 'rboard' });
-  const oppInfo = h('div', { class: 'ropp' });
-  const hand = h('div', { class: 'rhand' });
-  const acts = h('div', { class: 'ract' });
-  const chatBox = h('div', { class: 'rchat' });
+  const cards = h('div', { class: 'rg-players' });
+  const pill = h('div', { class: 'rg-pill' });
+  const area = h('div', { class: 'rg-area' });
+  const note = h('div', { class: 'rg-note' });
+  const acts = h('div', { class: 'rg-acts' });
+  const chatBox = h('div', { class: 'rchat hidden' });
   const chatList = h('div', { class: 'rchat-list' });
-  const chatInp = h('input', { type: 'text', placeholder: 'اكتب في الشات', autocomplete: 'off' });
-  const chatSend = h('button', { class: 'send', html: ICON.send, onclick: () => sendMsg() });
+  const chatInp = h('input', { type: 'text', placeholder: 'اكتب في الدردشة', autocomplete: 'off' });
   chatInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMsg(); });
-  chatBox.appendChild(h('div', { class: 'rchat-ttl', text: 'شات اللمّة' }));
+  chatBox.appendChild(h('div', { class: 'rchat-ttl', text: 'دردشة اللمّة' }));
   chatBox.appendChild(chatList);
-  chatBox.appendChild(h('div', { class: 'rchat-inp' }, chatInp, chatSend));
+  chatBox.appendChild(h('div', { class: 'rchat-inp' }, chatInp,
+    h('button', { class: 'send', html: ICON.send, onclick: () => sendMsg() })));
 
-  root.appendChild(turnBar);
-  root.appendChild(board);
-  root.appendChild(oppInfo);
-  root.appendChild(chatBox);
-  root.appendChild(hand);
+  root.appendChild(cards);
+  root.appendChild(pill);
+  root.appendChild(area);
+  root.appendChild(note);
   root.appendChild(acts);
+  root.appendChild(chatBox);
+  root.appendChild(h('button', { class: 'rg-leave', text: 'مغادرة الغرفة', onclick: () => deps.onExit() }));
 
   function toggleChat() {
     chatBox.classList.toggle('hidden');
-    if (!chatBox.classList.contains('hidden')) paintChat();
+    if (!chatBox.classList.contains('hidden')) { paintChat(); chatInp.focus(); }
   }
   async function sendMsg() {
     const t = (chatInp.value || '').trim();
     if (!t) return;
     chatInp.value = '';
-    try { await sendChat(code, uid, deps.myName(), t); } catch (e) { toast('الشات مش راح'); }
+    try { await sendChat(code, uid, deps.myName(), t); } catch (e) { toast('الدردشة مش راحت'); }
   }
   function paintChat() {
     chatList.replaceChildren();
     for (const m of chat.slice(-20)) {
       chatList.appendChild(h('div', { class: 'rcm' + (m.uid === uid ? ' me' : '') },
-        h('b', { text: (m.name || 'لاعب') + ':' }), h('span', { text: ' ' + m.text }),
-        h('em', { text: fmtTime(m.ts) })));
+        h('b', { text: (m.name || 'لاعب') + ':' }), h('span', { text: ' ' + m.text }), h('em', { text: fmtTime(m.ts) })));
     }
     chatList.scrollTop = chatList.scrollHeight;
   }
 
-  function mySeat() { return room ? (room.seats || []).indexOf(uid) : -1; }
+  const mySeat = () => (room ? (room.seats || []).indexOf(uid) : -1);
+  const rulesOf = () => RULES[room && room.gameId] || dominoes;
+
+  function playerCard(seat, mine) {
+    const seats = room.seats || [];
+    const u = seats[seat];
+    const nm = (room.names || {})[u] || (mine ? deps.myName() : 'خصمك');
+    const st = room.state || {};
+    const wins = st.wins ? st.wins[seat] : (st.score ? st.score[seat] : 0);
+    const online = u && (Date.now() - ((room.seen || {})[u] || 0) < 70000);
+    return h('div', { class: 'rg-pc' + (mine ? ' me' : '') },
+      h('div', { class: 'rg-av' + (online ? ' on' : '') }, h('span', { text: String(nm).slice(0, 1) })),
+      h('div', { class: 'rg-pn', text: nm }),
+      h('div', { class: 'rg-sub', text: mine ? 'أنت' : 'خصمك' }),
+      h('div', { class: 'rg-win', text: 'انتصارات: ' + (wins || 0) }));
+  }
 
   function paint() {
     if (!room) return;
     const seat = mySeat();
     const seats = room.seats || [];
-    const oppUid = seats[1 - seat] || null;
-    curOpp = oppUid;
-    const oppName = oppUid ? ((room.names || {})[oppUid] || 'الخصم') : null;
-    hdrSub.textContent = oppName ? ('مع ' + oppName + ' · كود ' + room.code) : ('كود اللمّة ' + room.code + ' — مستني لاعب تاني');
-    dot.className = 'dot' + (oppUid && (Date.now() - ((room.seen || {})[oppUid] || 0) < 60000) ? ' on' : '');
-    voiceBtn.classList.toggle('hidden', !oppUid);
+    curOpp = seats[1 - seat] || null;
+    const oppName = curOpp ? ((room.names || {})[curOpp] || 'خصمك') : null;
+    titleEl.textContent = GAME_NAMES[room.gameId] || 'لعبة';
+    chipEl.textContent = oppName ? ('#' + room.code + ' · ' + oppName) : ('#' + room.code + ' · مستني لاعب');
+    voiceBtn.classList.toggle('hidden', !curOpp);
+
+    cards.replaceChildren();
+    cards.appendChild(playerCard(seat < 0 ? 0 : seat, true));
+    cards.appendChild(h('span', { class: 'rg-vs', text: 'VS' }));
+    cards.appendChild(playerCard(seat === 0 ? 1 : 0, false));
 
     if (!room.state) {
-      turnBar.textContent = oppUid ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' لصاحبك';
-      board.replaceChildren();
-      hand.replaceChildren();
+      pill.textContent = oppName ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' لصاحبك';
+      area.replaceChildren();
+      note.textContent = '';
       acts.replaceChildren();
-      oppInfo.textContent = '';
       return;
     }
-
+    const rules = rulesOf();
     const st = room.state;
     const myTurn = !st.result && st.turn === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
-    turnBar.replaceChildren();
-    turnBar.appendChild(h('span', { text: st.result ? (st.result.draw ? 'تعادل' : nm(st.result.winner) + ' كسب الجولة') : (myTurn ? 'دورك' : 'دور ' + nm(st.turn)) }));
-    turnBar.appendChild(h('span', { class: 'role', text: 'نتيجة ' + st.score[0] + ' : ' + st.score[1] + ' · جولة ' + st.round }));
 
-    // الطاولة
-    board.replaceChildren();
+    pill.replaceChildren(h('span', { class: 'sp', text: '✦' }),
+      h('span', { text: st.result ? (st.result.draw ? 'تعادل' : nm(st.result.winner) + ' كسب الجولة') : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(st.turn)) }),
+      h('span', { class: 'sp', text: '✦' }));
+
+    acts.replaceChildren();
+    acts.appendChild(h('button', { class: 'rg-btn', onclick: () => toggleChat() },
+      h('span', { class: 'ci', html: ICON.chats }), h('span', { text: 'دردشة' })));
+    acts.appendChild(h('button', { class: 'rg-btn', onclick: () => { if (curOpp) deps.onVoice(curOpp); } },
+      h('span', { class: 'ci', html: ICON.phone }), h('span', { text: 'مكالمة صوتية' })));
+    if (st.result) acts.appendChild(h('button', { class: 'rg-btn gold', onclick: () => doAct({ t: 'rematch' }) },
+      h('span', { class: 'ci', html: ICON.play }), h('span', { text: 'إعادة اللعب' })));
+
+    if (room.gameId === 'xo') paintXo(st, seat, myTurn);
+    else if (room.gameId === 'snakes') paintSnakes(st, seat, myTurn);
+    else paintDomino(st, seat, myTurn);
+  }
+
+  /* ---------- إكس أو ---------- */
+  function paintXo(st, seat, myTurn) {
+    area.replaceChildren();
+    const grid = h('div', { class: 'xo-grid' });
+    const win = st.line || [];
+    for (let i = 0; i < 9; i++) {
+      const v = st.cells[i];
+      const cell = h('button', { class: 'xo-cell' + (win.indexOf(i) >= 0 ? ' win' : '') + (v ? ' has' : '') },
+        v ? h('span', { class: 'xo-m ' + (v === 'X' ? 'x' : 'o'), text: v }) : null);
+      if (!v && myTurn) cell.addEventListener('click', () => doAct({ t: 'play', cell: i }));
+      grid.appendChild(cell);
+    }
+    area.appendChild(grid);
+    note.textContent = 'ثلاثة في صف واحد للفوز · الدور ' + Math.min(9, (st.moves || 0) + 1) + ' من ٩';
+  }
+
+  /* ---------- سلم وتعبان ---------- */
+  function paintSnakes(st, seat, myTurn) {
+    area.replaceChildren();
+    const grid = h('div', { class: 'sn-grid' });
+    for (let row = 9; row >= 0; row--) {
+      const cells = [];
+      for (let col = 0; col < 10; col++) {
+        const n = row * 10 + (row % 2 === 0 ? col + 1 : 10 - col);
+        const here = [0, 1].filter((p) => st.pos[p] === n);
+        const isLadder = !!LADDERS[n], isSnake = !!SNAKES[n];
+        cells.push(h('div', { class: 'sn-c' + (isLadder ? ' lad' : '') + (isSnake ? ' snk' : '') + (n === GOAL ? ' goal' : '') },
+          h('span', { class: 'sn-n', text: String(n) }),
+          here.length ? h('span', { class: 'sn-tok' + (here[0] === seat ? ' me' : '') }, h('i'), h('i', { class: here.length > 1 ? '' : 'hidden' })) : null));
+      }
+      if (row % 2 === 0) cells.reverse();
+      for (const c of cells) grid.appendChild(c);
+    }
+    area.appendChild(grid);
+    const last = st.last;
+    area.appendChild(h('div', { class: 'sn-info', text: last ? ('آخر رمية: ' + last.dice + (last.kind === 'ladder' ? ' · سلم لفوق' : last.kind === 'snake' ? ' · تعبان لتحت' : '')) : 'ارم النرد عشان تبدأ' }));
+    if (myTurn && !st.result) area.appendChild(h('button', { class: 'btn wide', text: '🎲 ارم النرد', onclick: () => doAct({ t: 'roll' }) }));
+    note.textContent = 'وصل ١٠٠ بالظبط عشان تكسب · أنت ' + st.pos[seat] + ' · الخصم ' + st.pos[1 - seat];
+  }
+
+  /* ---------- دومينو ---------- */
+  function paintDomino(st, seat, myTurn) {
+    area.replaceChildren();
+    const board = h('div', { class: 'rboard' });
     for (const t of st.board) board.appendChild(tileEl(t, 'hz'));
+    const oppInfo = h('div', { class: 'ropp' });
+    const hand = h('div', { class: 'rhand' });
+    const row = h('div', { class: 'ract' });
+    area.appendChild(board);
+    area.appendChild(oppInfo);
+    area.appendChild(hand);
+    area.appendChild(row);
     requestAnimationFrame(() => { board.scrollLeft = board.scrollWidth; });
 
-    const oppHand = st.hands[1 - seat] || [];
-    oppInfo.textContent = 'إيد ' + (oppName || 'الخصم') + ': ' + oppHand.length + ' حجر · المخزن: ' + st.stock.length;
-
-    // إيدي
-    hand.replaceChildren();
+    const seats = room.seats || [];
+    oppInfo.textContent = 'إيد الخصم: ' + (st.hands[1 - seat] || []).length + ' حجر · المخزن: ' + st.stock.length;
     const L = st.board[0].a, R = st.board[st.board.length - 1].b;
     const mine = st.hands[seat] || [];
     for (const t of mine) {
@@ -227,38 +310,25 @@ export function roomView(deps) {
       if (can) {
         el.addEventListener('click', () => {
           if (playL && playR && L !== R) {
-            acts.replaceChildren(
-              h('button', { class: 'btn sm', text: 'على الشمال (' + L + ')', onclick: () => play(t, 'left') }),
-              h('button', { class: 'btn sm', text: 'على اليمين (' + R + ')', onclick: () => play(t, 'right') }),
-              h('button', { class: 'btn sm line', text: 'إلغاء', onclick: () => paint() }));
-          } else {
-            play(t, playL ? 'left' : 'right');
-          }
+            row.replaceChildren(
+              h('button', { class: 'btn sm', text: 'شمال (' + L + ')', onclick: () => doAct({ t: 'play', tile: { a: t.a, b: t.b }, end: 'left' }) }),
+              h('button', { class: 'btn sm', text: 'يمين (' + R + ')', onclick: () => doAct({ t: 'play', tile: { a: t.a, b: t.b }, end: 'right' }) }));
+          } else doAct({ t: 'play', tile: { a: t.a, b: t.b }, end: playL ? 'left' : 'right' });
         });
       }
       hand.appendChild(el);
     }
-
-    // الأزرار
-    acts.replaceChildren();
-    if (st.result) {
-      acts.appendChild(h('button', { class: 'btn wide', text: 'جولة جديدة', onclick: () => doAct({ t: 'rematch' }) }));
-      acts.appendChild(h('button', { class: 'btn line wide', text: 'اخرج', onclick: () => deps.onExit() }));
-    } else if (myTurn) {
+    if (!st.result && myTurn) {
       const any = mine.some((t) => t.a === L || t.b === L || t.a === R || t.b === R);
       if (!any) {
-        if (st.stock.length) acts.appendChild(h('button', { class: 'btn wide', text: 'اسحب حجر (' + st.stock.length + ')', onclick: () => doAct({ t: 'draw' }) }));
-        else acts.appendChild(h('button', { class: 'btn wide', text: 'باص (مفيش حجر ينفع)', onclick: () => doAct({ t: 'pass' }) }));
-      } else {
-        acts.appendChild(h('div', { class: 'hint', text: 'اختار حجر من إيدك' }));
+        row.replaceChildren(st.stock.length
+          ? h('button', { class: 'btn wide', text: 'اسحب حجر (' + st.stock.length + ')', onclick: () => doAct({ t: 'draw' }) })
+          : h('button', { class: 'btn wide', text: 'باص (مفيش حجر ينفع)', onclick: () => doAct({ t: 'pass' }) }));
       }
     }
+    note.textContent = 'الطرفين: ' + L + ' و ' + R + ' · المخزن ' + st.stock.length;
   }
 
-  async function play(t, end) {
-    const r = await doAct({ t: 'play', tile: { a: t.a, b: t.b }, end });
-    if (!r.ok) toast(r.err || 'مش عارف ألعب الحجر ده');
-  }
   async function doAct(action) {
     const r = await act(code, uid, action);
     if (!r.ok && r.err) toast(r.err);
@@ -266,11 +336,10 @@ export function roomView(deps) {
   }
 
   function start() {
-    sub = watchRoom(code, async (r) => {
+    sub = watchRoom(code, (r) => {
       if (!r) { toast('الغرفة اتقفلت'); deps.onExit(); return; }
       room = r;
       if ((r.seats || []).length >= 2 && !r.state) dealIfReady(code, uid).catch(() => {});
-      if (r.version !== lastVersion) { lastVersion = r.version; }
       paint();
     });
     chatSub = watchChat(code, (list) => { chat = list; if (!chatBox.classList.contains('hidden')) paintChat(); });

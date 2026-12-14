@@ -676,3 +676,54 @@ body.has-content .brandwm{display:none}
 /* أيقونات كروت الألعاب SVG */
 .tile .em{display:grid;place-items:center;color:var(--gold);line-height:0}
 .tile .em svg{width:30px;height:30px}
+
+/* ---------- شكل الغرفة (طبقاً لتصاميم حسام) ---------- */
+.roomview{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;overflow-y:auto;
+  background:radial-gradient(120% 55% at 50% 0%, #3E1869 0%, #1B0A34 55%, #150826 100%)}
+.rg-hdr{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.rg-hdr-mid{flex:1;min-width:0;text-align:center}
+.rg-t{font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;font-size:19px;color:var(--gold);line-height:1.2}
+.rg-chip{font-size:11px;color:var(--muted);background:rgba(247,208,98,.10);border:1px solid var(--line);border-radius:999px;padding:2px 10px;display:inline-block;margin-top:3px}
+.rg-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--gold);background:rgba(247,208,98,.08);border:1px solid var(--line);flex:0 0 auto}
+.rg-ic svg{width:19px;height:19px}
+.rg-players{display:flex;align-items:center;gap:6px;padding:8px 10px 4px}
+.rg-pc{flex:1;min-width:0;background:linear-gradient(160deg,rgba(58,22,99,.92),rgba(31,12,60,.92));border:1px solid rgba(247,208,98,.35);border-radius:16px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rg-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#2A1350;border:2px solid var(--gold);font-weight:800;color:var(--gold);font-size:19px}
+.rg-av.on{box-shadow:0 0 0 3px rgba(99,214,138,.28)}
+.rg-pn{font-size:13px;font-weight:800;color:#FFF3D8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg-sub{font-size:10px;color:var(--muted)}
+.rg-win{font-size:11px;color:#2A0F12;background:linear-gradient(140deg,#FBBA59,#F0C455);border-radius:999px;padding:1px 10px;margin-top:3px;font-weight:700}
+.rg-vs{font-size:11px;font-weight:800;color:var(--gold);background:#1B0A34;border:1px solid var(--line);border-radius:50%;width:30px;height:30px;display:grid;place-items:center;flex:0 0 auto}
+.rg-pill{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto;padding:9px 20px;border-radius:999px;
+  background:linear-gradient(140deg,#FBBA59,#F0C455);color:#2A0F12;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(247,208,98,.22);max-width:92%}
+.rg-pill .sp{opacity:.6;font-size:11px}
+.rg-area{padding:6px 12px;display:flex;flex-direction:column;gap:8px}
+.rg-note{text-align:center;font-size:11px;color:var(--muted);padding:8px 12px}
+.rg-acts{display:flex;gap:8px;padding:0 12px 8px}
+.rg-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 6px;border-radius:14px;
+  background:rgba(247,208,98,.10);border:1px solid rgba(247,208,98,.4);color:var(--gold);font-weight:700;font-size:12px}
+.rg-btn.gold{background:linear-gradient(140deg,#FBBA59,#F0C455);color:#2A0F12;border-color:transparent}
+.rg-btn .ci svg{width:16px;height:16px}
+.rg-leave{margin:2px 12px calc(12px + env(safe-area-inset-bottom));padding:13px;border-radius:16px;border:1px solid rgba(247,208,98,.5);color:var(--gold);font-weight:700}
+/* إكس أو */
+.xo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:rgba(0,0,0,.28);border:2px solid rgba(247,208,98,.5);
+  border-radius:22px;padding:10px;box-shadow:0 0 30px rgba(247,208,98,.12)}
+.xo-cell{aspect-ratio:1;border-radius:14px;background:rgba(30,10,55,.75);border:1px solid rgba(247,208,98,.18);display:grid;place-items:center;padding:0}
+.xo-cell.has{background:rgba(58,22,99,.6)}
+.xo-cell.win{background:rgba(247,208,98,.18);border-color:var(--gold);box-shadow:0 0 18px rgba(247,208,98,.45)}
+.xo-m{font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;font-size:56px;font-weight:800;line-height:1;
+  background:linear-gradient(160deg,#FFE9A8,#E8A93C);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+.roomview .rchat{max-height:44vh}
+/* سلم وتعبان */
+.sn-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:rgba(0,0,0,.3);border:2px solid rgba(247,208,98,.45);border-radius:16px;padding:6px}
+.sn-c{position:relative;aspect-ratio:1;border-radius:5px;background:rgba(45,18,78,.85);display:grid;place-items:center;font-size:8px;color:rgba(248,241,231,.55)}
+.sn-c.lad{background:rgba(99,214,138,.18);border:1px solid rgba(99,214,138,.45)}
+.sn-c.snk{background:rgba(226,96,110,.18);border:1px solid rgba(226,96,110,.45)}
+.sn-c.goal{background:rgba(247,208,98,.3);border:1px solid var(--gold)}
+.sn-n{position:absolute;top:1px;inset-inline-start:2px;font-size:7px;opacity:.7}
+.sn-tok{position:absolute;inset:0;display:grid;place-items:center;gap:1px}
+.sn-tok i{width:8px;height:8px;border-radius:50%;background:#F7D062;display:block;box-shadow:0 0 6px rgba(247,208,98,.7)}
+.sn-tok i.hidden{display:none}
+.sn-tok.me i:first-child{background:#63D68A;box-shadow:0 0 6px rgba(99,214,138,.8)}
+.sn-info{text-align:center;font-size:11px;color:var(--muted);padding:2px}
