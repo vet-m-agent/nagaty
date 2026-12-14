@@ -1,7 +1,6 @@
 // شاشة المحادثة (فردية أو جروب)
 import { h, ICON, avatar, fmtTime, fmtWhen, fmtDur, toast } from './ui.js';
 import * as DB from './store.js';
-import { brandMark } from './brand.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import { Recorder, MAX_AUDIO_SEC, MAX_B64, b64Of, compressImage } from './media.js';
 import { stickerPanel, playStickerAudio } from './stickpacks.js';
@@ -70,7 +69,7 @@ export function ChatScreen(deps) {
         h('button', { class: 'iconbtn', html: ICON.ban, onclick: () => deps.onMenu(pid) })
       );
 
-    return h('div', { class: 'screen' }, h('div', { class: 'wm-in', html: brandMark('B') }), head, list, tray, stkPanel, bar);
+    return h('div', { class: 'screen' }, head, list, tray, stkPanel, bar);
   }
 
   function toggleStk() {
