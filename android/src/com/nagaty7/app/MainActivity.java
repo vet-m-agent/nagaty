@@ -2,6 +2,7 @@ package com.nagaty7.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.pm.PackageManager;
@@ -9,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -26,9 +28,11 @@ public class MainActivity extends Activity {
   static final String LOCAL = "https://nagaty.local/";
   static final String TRUSTED_HOST = "hamlagaa.web.app";
   static final int REQ_MIC = 1;
+  static final int REQ_FILE = 2;
   private WebView web;
   private boolean offlineTried = false;
   private PermissionRequest pending = null;
+  private ValueCallback<Uri[]> fileCallback = null;
 
   // أندرويد بيرجّع الـorigin من غير المسار (scheme + host + port بس)،
   // فالمقارنة لازم تكون على التلاتة دول بالظبط، والمسار لازم يكون فاضي.
@@ -134,6 +138,22 @@ public class MainActivity extends Activity {
     s.setCacheMode(WebSettings.LOAD_DEFAULT);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
     web.setWebChromeClient(new WebChromeClient() {
+      // من غير الدالة دي أي <input type=file> في الويب فيو بيفضل ساكت تمامًا
+      @Override
+      public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+        if (fileCallback != null) { try { fileCallback.onReceiveValue(null); } catch (Throwable ignored) { } }
+        fileCallback = cb;
+        try {
+          Intent i = params.createIntent();
+          i.addCategory(Intent.CATEGORY_OPENABLE);
+          startActivityForResult(i, REQ_FILE);
+          return true;
+        } catch (Throwable t) {
+          fileCallback = null;
+          return false;
+        }
+      }
+
       @Override
       public void onPermissionRequest(final PermissionRequest r) {
         runOnUiThread(new Runnable() {
@@ -192,6 +212,30 @@ public class MainActivity extends Activity {
     root.addView(web, new FrameLayout.LayoutParams(-1, -1));
     setContentView(root);
     web.loadUrl(REMOTE);
+  }
+
+  @Override
+  protected void onActivityResult(int req, int res, Intent data) {
+    if (req == REQ_FILE) {
+      ValueCallback<Uri[]> cb = fileCallback;
+      fileCallback = null;
+      if (cb == null) return;
+      Uri[] out = null;
+      if (res == Activity.RESULT_OK) {
+        if (data == null || data.getData() == null) {
+          if (data != null && data.getClipData() != null) {
+            ClipData cd = data.getClipData();
+            out = new Uri[cd.getItemCount()];
+            for (int i = 0; i < cd.getItemCount(); i++) out[i] = cd.getItemAt(i).getUri();
+          }
+        } else {
+          out = new Uri[] { data.getData() };
+        }
+      }
+      try { cb.onReceiveValue(out); } catch (Throwable ignored) { }
+      return;
+    }
+    super.onActivityResult(req, res, data);
   }
 
   @Override

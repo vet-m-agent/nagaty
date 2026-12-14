@@ -103,8 +103,16 @@ FB.onAuthStateChanged(FB.auth, async (user) => {
   startApp();
 });
 
+// خلفية العلامة: 7amlagaa متحرّكة ورا كل تبويب، خفيفة ومابتلمسش أي حاجة
+function watermark() {
+  return h('div', { class: 'wm', 'aria-hidden': 'true' },
+    h('div', { class: 'wm-fire', html: FIRE }),
+    h('div', { class: 'wm-txt', text: '7amlagaa' }));
+}
+
 function startApp() {
   app.replaceChildren();
+  app.appendChild(watermark());
   shell = h('div', { class: 'shell' });
   app.appendChild(shell);
   renderShell();

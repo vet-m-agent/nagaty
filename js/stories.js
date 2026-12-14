@@ -58,9 +58,11 @@ function openListener(uid) {
   // بنجيب ستوريات الناس اللي بينا وبينهم محادثة معتمدة دلوقتي (القواعد بتتأكد من ده عند كل قراءة)
   const owners = ownersToWatch();
   if (!owners.length) { items = []; onChange(); return; }
+  // بنسأل بالجمهور (audience) عشان القواعد تقدر تتحقق من الاستعلام نفسه،
+  // والقواعد لسه بتتأكد من المحادثة المعتمدة عند كل قراءة.
   const q = FB.query(
     FB.collection(FB.db, 'stories'),
-    FB.where('uid', 'in', owners.slice(0, 30)),
+    FB.where('audience', 'array-contains', me.uid),
     FB.where('expiresAt', '>', now)
   );
   unsub = FB.onSnapshot(q, (snap) => {
@@ -175,7 +177,7 @@ export function storiesBar(opts) {
     h('div', { class: 'st-ring' + (mine.length ? (mineNew ? ' new' : ' seen') : ' bare') },
       avatar(me.name, '', me.photo),
       plus),
-    h('div', { class: 'st-nm', text: 'ستوريك' }));
+    h('div', { class: 'st-nm', text: 'حالتك' }));
 
   bar.appendChild(myTile);
 
