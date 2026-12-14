@@ -715,3 +715,15 @@ body.has-content .brandwm{display:none}
   background:linear-gradient(160deg,#FFE9A8,#E8A93C);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
 .roomview .rchat{max-height:44vh}
+/* سلم وتعبان */
+.sn-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;background:rgba(0,0,0,.3);border:2px solid rgba(247,208,98,.45);border-radius:16px;padding:6px}
+.sn-c{position:relative;aspect-ratio:1;border-radius:5px;background:rgba(45,18,78,.85);display:grid;place-items:center;font-size:8px;color:rgba(248,241,231,.55)}
+.sn-c.lad{background:rgba(99,214,138,.18);border:1px solid rgba(99,214,138,.45)}
+.sn-c.snk{background:rgba(226,96,110,.18);border:1px solid rgba(226,96,110,.45)}
+.sn-c.goal{background:rgba(247,208,98,.3);border:1px solid var(--gold)}
+.sn-n{position:absolute;top:1px;inset-inline-start:2px;font-size:7px;opacity:.7}
+.sn-tok{position:absolute;inset:0;display:grid;place-items:center;gap:1px}
+.sn-tok i{width:8px;height:8px;border-radius:50%;background:#F7D062;display:block;box-shadow:0 0 6px rgba(247,208,98,.7)}
+.sn-tok i.hidden{display:none}
+.sn-tok.me i:first-child{background:#63D68A;box-shadow:0 0 6px rgba(99,214,138,.8)}
+.sn-info{text-align:center;font-size:11px;color:var(--muted);padding:2px}

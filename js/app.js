@@ -983,6 +983,8 @@ function openRoom(code) {
 
 function closeRoom() {
   if (!roomEl) return;
+  // مفيش مكالمة تفضل شغالة بعد اللعبة
+  if (call) endCall('ended');
   try { if (roomEl.__stop) roomEl.__stop(); } catch (e) {}
   roomEl.remove();
   roomEl = null;

@@ -4,9 +4,10 @@ import { db, doc, collection, getDoc, setDoc, updateDoc, onSnapshot, query, orde
 import { h, ICON, toast, fmtTime } from './ui.js';
 import dominoes from './games/dominoes.js';
 import xo from './xo.js';
+import snakes, { LADDERS, SNAKES, GOAL } from './snakes.js';
 
-const RULES = { dominoes, xo };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو' };
+const RULES = { dominoes, xo, snakes };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -239,6 +240,7 @@ export function roomView(deps) {
       h('span', { class: 'ci', html: ICON.play }), h('span', { text: 'إعادة اللعب' })));
 
     if (room.gameId === 'xo') paintXo(st, seat, myTurn);
+    else if (room.gameId === 'snakes') paintSnakes(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -256,6 +258,30 @@ export function roomView(deps) {
     }
     area.appendChild(grid);
     note.textContent = 'ثلاثة في صف واحد للفوز · الدور ' + Math.min(9, (st.moves || 0) + 1) + ' من ٩';
+  }
+
+  /* ---------- سلم وتعبان ---------- */
+  function paintSnakes(st, seat, myTurn) {
+    area.replaceChildren();
+    const grid = h('div', { class: 'sn-grid' });
+    for (let row = 9; row >= 0; row--) {
+      const cells = [];
+      for (let col = 0; col < 10; col++) {
+        const n = row * 10 + (row % 2 === 0 ? col + 1 : 10 - col);
+        const here = [0, 1].filter((p) => st.pos[p] === n);
+        const isLadder = !!LADDERS[n], isSnake = !!SNAKES[n];
+        cells.push(h('div', { class: 'sn-c' + (isLadder ? ' lad' : '') + (isSnake ? ' snk' : '') + (n === GOAL ? ' goal' : '') },
+          h('span', { class: 'sn-n', text: String(n) }),
+          here.length ? h('span', { class: 'sn-tok' + (here[0] === seat ? ' me' : '') }, h('i'), h('i', { class: here.length > 1 ? '' : 'hidden' })) : null));
+      }
+      if (row % 2 === 0) cells.reverse();
+      for (const c of cells) grid.appendChild(c);
+    }
+    area.appendChild(grid);
+    const last = st.last;
+    area.appendChild(h('div', { class: 'sn-info', text: last ? ('آخر رمية: ' + last.dice + (last.kind === 'ladder' ? ' · سلم لفوق' : last.kind === 'snake' ? ' · تعبان لتحت' : '')) : 'ارم النرد عشان تبدأ' }));
+    if (myTurn && !st.result) area.appendChild(h('button', { class: 'btn wide', text: '🎲 ارم النرد', onclick: () => doAct({ t: 'roll' }) }));
+    note.textContent = 'وصل ١٠٠ بالظبط عشان تكسب · أنت ' + st.pos[seat] + ' · الخصم ' + st.pos[1 - seat];
   }
 
   /* ---------- دومينو ---------- */
