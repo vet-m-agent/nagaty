@@ -185,9 +185,9 @@ export async function ensureStarter(uid) {
   for (const phrase of STARTER) {
     try {
       const stk = await drawStarter(phrase);
-      const id = await addSticker(uid, pid, stk);
+      const id = await addSticker(uid, pid, { img: stk.b64, mime: stk.mime, w: stk.w, h: stk.h, aud: null });
       order.push(id);
-    } catch (e) {}
+    } catch (e) { console.warn('starter-fail', e && (e.code || e.message)); }
   }
   const p = packById(pid);
   if (p) p.order = order;
