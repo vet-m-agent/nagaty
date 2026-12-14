@@ -270,3 +270,12 @@ export async function sendGroupMessage(gid, uid, text, extra, me) {
 export async function markGroupRead(gid, uid) {
   try { await updateDoc(doc(db, 'groups', gid), { ['lastRead.' + uid]: Date.now() }); } catch (e) {}
 }
+
+
+/* ---------- ترحيل المحادثات القديمة (قبل الموافقة) ---------- */
+export async function migrateChat(chatId) {
+  try { await updateDoc(doc(db, 'chats', chatId), { state: 'approved' }); } catch (e) {}
+}
+export async function migrateGroup(gid, uid) {
+  try { await updateDoc(doc(db, 'groups', gid), { ['status.' + uid]: 'approved' }); } catch (e) {}
+}

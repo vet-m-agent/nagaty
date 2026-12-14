@@ -57,17 +57,23 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
         && request.resource.data.members == resource.data.members
-        && request.resource.data.createdBy == resource.data.createdBy
         && (
-          // صاحب الكود (مش صاحب الطلب) يوافق أو يرفض
-          (request.auth.uid != resource.data.createdBy
-            && resource.data.state == 'pending'
-            && (request.resource.data.state == 'approved'
-                || request.resource.data.state == 'rejected'))
-          ||
-          // بعد الموافقة: تحديث عادي (آخر قراءة، آخر رسالة، أسماء/صور) والحالة تفضل approved
-          (resource.data.state == 'approved'
+          // ترحيل محادثة قديمة (اتعملت قبل الموافقة): عضو بيحطها approved مرة واحدة
+          (!('state' in resource.data)
             && request.resource.data.state == 'approved')
+          ||
+          (request.resource.data.createdBy == resource.data.createdBy
+            && (
+              // صاحب الكود (مش صاحب الطلب) يوافق أو يرفض
+              (request.auth.uid != resource.data.createdBy
+                && resource.data.state == 'pending'
+                && (request.resource.data.state == 'approved'
+                    || request.resource.data.state == 'rejected'))
+              ||
+              // بعد الموافقة: تحديث عادي والحالة تفضل approved
+              (resource.data.state == 'approved'
+                && request.resource.data.state == 'approved')
+            ))
         );
       allow delete: if false;
 
@@ -123,6 +129,12 @@ service cloud.firestore {
             && (request.resource.data.status[request.resource.data.approvedUid] == 'approved'
                 || request.resource.data.status[request.resource.data.approvedUid] == 'rejected')
             && request.resource.data.status[request.auth.uid] == resource.data.status[request.auth.uid])
+          ||
+          // ترحيل جروب قديم (قبل الموافقة): عضو بيحوّل حالته هو لـapproved مرة واحدة
+          (!('status' in resource.data)
+            && request.auth.uid in resource.data.members
+            && request.resource.data.members == resource.data.members
+            && request.resource.data.status[request.auth.uid] == 'approved')
           ||
           // عضو معتمد يحدّث بياناته/آخر رسالة، وخريطة الحالات زي ما هي
           (resource.data.status[request.auth.uid] == 'approved'
