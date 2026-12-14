@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 rm -rf public
 mkdir -p public
-cp -r index.html sw.js css js icons vendor sounds public/
+cp -r index.html sw.js css js icons vendor sounds fonts public/
 cp manifest.webmanifest public/manifest.webmanifest
 # على أصل hamlagaa.web.app التطبيق على الجذر، مش على /nagaty/
 sed -i 's#"id": "/nagaty/"#"id": "/"#; s#"start_url": "/nagaty/"#"start_url": "/"#; s#"scope": "/nagaty/"#"scope": "/"#' public/manifest.webmanifest
