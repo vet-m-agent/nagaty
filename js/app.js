@@ -568,7 +568,7 @@ function openChat(peer) {
     });
     msgSub = FB.watchGroupMessages(c.gid, (list) => {
       c.msgs = list.map((m) => ({
-        mid: m.mid, uid: m.uid, text: m.text, sticker: m.sticker, media: m.media || null, name: m.name, photo: m.photo, ts: m.ts,
+        mid: m.mid, uid: m.uid, text: m.text, sticker: m.sticker, stk: m.stk || null, media: m.media || null, name: m.name, photo: m.photo, ts: m.ts,
         from: m.uid === me.uid ? 'me' : 'them', state: 'read'
       }));
       if (chat && chat.pid() === peer) chat.sync();
@@ -578,7 +578,7 @@ function openChat(peer) {
     msgSub = FB.watchMessages(c.chatId, (list) => {
       const peerRead = (c.lastRead && c.lastRead[peer]) || 0;
       c.msgs = list.map((m) => ({
-        mid: m.mid, text: m.text || '', sticker: m.sticker || '', media: m.media || null, name: m.name || '', photo: m.photo || '', ts: m.ts,
+        mid: m.mid, text: m.text || '', sticker: m.sticker || '', stk: m.stk || null, media: m.media || null, name: m.name || '', photo: m.photo || '', ts: m.ts,
         from: m.uid === me.uid ? 'me' : 'them',
         state: m.uid === me.uid ? (peerRead >= m.ts ? 'read' : 'sent') : 'read'
       }));
