@@ -1,5 +1,5 @@
 // نجاتي أب — التطبيق (Firebase: مصادقة + Firestore + WebRTC)
-import { h, ICON, avatar, toast, sheet, copyText, fmtWhen, fmtDur } from './ui.js';
+import { h, ICON, avatar, toast, sheet, copyText, fmtWhen, fmtDur, FIRE, FIRE_SCENE } from './ui.js';
 import * as DB from './store.js';
 import * as FB from './fb.js';
 import { Rtc } from './rtc.js';
@@ -116,6 +116,7 @@ function startApp() {
   groupsSub = FB.watchGroups(me.uid, (list) => { applyGroups(list); });
   Stories.init({ me, onChange: () => { if (!chat || !chat.alive()) renderShell(); } });
   Stories.start(me.uid);
+  Stories.setContacts(approvedDmPeers());
 }
 
 function applyGroups(list) {
@@ -136,6 +137,12 @@ function applyGroups(list) {
   }
   renderShell();
   if (chat && chat.alive()) chat.sync();
+}
+
+function approvedDmPeers() {
+  return DB.chatList()
+    .filter((c) => !c.isGroup && (c.state === 'approved' || (c.msgs && c.msgs.length)))
+    .map((c) => c.id);
 }
 
 function applyChats(list) {
@@ -174,6 +181,7 @@ function applyChats(list) {
     const c = DB.state().chats[id];
     if (!c.isGroup && !alive[id]) delete DB.state().chats[id];
   }
+  Stories.setContacts(approvedDmPeers());
   renderShell();
   if (chat && chat.alive()) chat.sync();
 }
@@ -188,14 +196,37 @@ function renderShell() {
 
 function header() {
   return h('div', { class: 'hdr' },
+    h('div', { class: 'mark', html: FIRE }),
     h('div', { class: 'brand' },
       h('div', { class: 'title', text: '7amlagaa' }),
       h('div', { class: 'tagline', text: 'لمة الصحاب' })
     ),
-    h('span', { class: 'dot ok' }),
     h('div', { class: 'sp' }),
     h('button', { class: 'me', onclick: cardSheet }, avatar(me.name, '', me.photo)),
     h('button', { class: 'iconbtn', html: ICON.settings, onclick: settingsSheet })
+  );
+}
+
+// بطاقة اللمة فوق القايمة
+function heroCard() {
+  const list = DB.chatList().filter((c) => !c.waiting && !(c.isGroup && c.myState === 'pending'));
+  const unread = DB.chatList().reduce((n, c) => n + (c.unread || 0), 0);
+  const first = list[0];
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'صباح اللمة' : hour < 17 ? 'نهار اللمة' : 'مساء النار واللمة';
+  const title = list.length ? (list.length === 1 ? 'عندك لمّة واحدة مفتوحة' : 'عندك ' + list.length + ' لمّات مفتوحة') : 'لسه مفيش لمّات';
+  const sub = list.length
+    ? (unread ? unread + ' رسالة مستنياك — النار مولّعة' : 'كله متقري — نار هادية مستنياك')
+    : 'اعمل كود وابعته لأصحابك، وأول ما يوافقوا تبدأ اللمة.';
+  return h('div', { class: 'hero' },
+    h('div', { class: 'greet', text: greet + ' يا ' + (me.name || 'صاحبي') }),
+    h('div', { class: 'scene', html: FIRE_SCENE }),
+    h('div', { class: 'ttl', text: title }),
+    h('div', { class: 'sub', text: sub }),
+    h('button', {
+      class: 'go', onclick: () => { if (first) openChat(first.id); else newChatSheet(); },
+      text: first ? 'ادخل اللمة' : 'ابدأ لمّة جديدة'
+    })
   );
 }
 
@@ -246,6 +277,7 @@ function chatsTab() {
   const contacts = list
     .filter((c) => !c.isGroup && (c.state === 'approved' || (c.msgs && c.msgs.length)))
     .map((c) => c.id);
+  box.appendChild(heroCard());
   box.appendChild(Stories.storiesBar({ contacts }));
   if (!list.length) {
     box.appendChild(emptyState('مفيش محادثات. اضغط + واكتب كود اللي عايز تكلمه.'));
@@ -686,7 +718,7 @@ function paintCall() {
   if (callTick) { clearInterval(callTick); callTick = null; }
   if (!call) { renderShell(); return; }
   callEl = callView({
-    pid: call.peer, name: nameOf(call.peer), video: call.video, state: call.state,
+    pid: call.peer, name: nameOf(call.peer), video: call.video, state: call.state, me: { name: me.name },
     muted: call.muted, camOn: call.camOn, startedAt: call.startedAt
   }, {
     accept: acceptCall,

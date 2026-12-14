@@ -1,8 +1,8 @@
-const CACHE = 'nagaty-v43';
+const CACHE = 'nagaty-v45';
 const SHELL = [
-  './', './index.html', './css/app.css', './js/app.js', './js/fb.js', './js/rtc.js', './js/store.js', './js/games.js', './js/ui.js', './js/chat.js', './js/call.js', './js/media.js', './js/stories.js', './js/gamesview.js',
+  './', './index.html', './css/fonts.css', './css/app.css', './js/app.js', './js/fb.js', './js/rtc.js', './js/store.js', './js/games.js', './js/ui.js', './js/chat.js', './js/call.js', './js/media.js', './js/stories.js', './js/gamesview.js',
   './js/games/xo.js', './js/games/dominoes.js', './js/games/snakes.js', './js/games/ludo.js', './js/games/chess.js',
-  './vendor/chess.js', './manifest.webmanifest', './sounds/laugh.wav', './sounds/clap.wav', './sounds/drums.wav', './sounds/alert.wav', './sounds/whoosh.wav', './sounds/boom.wav', './js/stickers.js', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-48.png', './icons/icon-maskable-512.png'
+  './fonts/BalooBhaijaan2-800-arabic.woff2', './fonts/BalooBhaijaan2-800-latin.woff2', './fonts/BalooBhaijaan2-600-arabic.woff2', './fonts/Tajawal-400-arabic.woff2', './fonts/Tajawal-700-arabic.woff2', './fonts/Tajawal-400-latin.woff2', './fonts/Tajawal-700-latin.woff2', './fonts/BalooBhaijaan2-600-latin.woff2', './vendor/chess.js', './manifest.webmanifest', './sounds/laugh.wav', './sounds/clap.wav', './sounds/drums.wav', './sounds/alert.wav', './sounds/whoosh.wav', './sounds/boom.wav', './js/stickers.js', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-48.png', './icons/icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (e) => {

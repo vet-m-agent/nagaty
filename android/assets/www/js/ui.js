@@ -29,6 +29,43 @@ const svg = (d, extra) =>
   '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" ' +
   'stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '>' + d + '</svg>';
 
+
+// شعلة اللمة
+export const FIRE = '<svg viewBox="0 0 120 140" fill="none" aria-hidden="true">' +
+  '<defs><radialGradient id="fl" cx="50%" cy="72%" r="58%">' +
+  '<stop offset="0%" stop-color="#FFEFB8"/><stop offset="42%" stop-color="#FFB43D"/><stop offset="100%" stop-color="#FF6A1F"/>' +
+  '</radialGradient></defs>' +
+  '<ellipse cx="60" cy="120" rx="36" ry="9" fill="#FF8A3D" opacity=".18"/>' +
+  '<path d="M60 14c13 22 32 32 32 56 0 21-14 36-32 36S28 91 28 70c0-15 9-22 15-33 3 9 6 13 11 15-3-15 1-27 6-38z" fill="url(#fl)"/>' +
+  '<path d="M60 54c7 11 16 16 16 27 0 11-7 19-16 19s-16-8-16-19c0-8 5-12 9-19 1 6 4 8 7 9-1-7 0-12 0-17z" fill="#FFEFC2" opacity=".92"/>' +
+  '<rect x="32" y="102" width="56" height="7" rx="3.5" fill="#7A3A1C" transform="rotate(-9 60 106)"/>' +
+  '<rect x="32" y="102" width="56" height="7" rx="3.5" fill="#93501F" transform="rotate(9 60 106)"/>' +
+  '</svg>';
+
+// مشهد اللمة: ناس حوالين النار
+const person = (x, y, k) =>
+  '<g transform="translate(' + x + ',' + y + ') scale(' + k + ')">' +
+  '<circle cx="0" cy="-17" r="9.5" fill="#2A1350" stroke="rgba(247,208,98,.45)" stroke-width="1.3"/>' +
+  '<path d="M-15 15 q0-16 15-16 q15 0 15 16 z" fill="#2A1350" stroke="rgba(247,208,98,.45)" stroke-width="1.3"/>' +
+  '</g>';
+
+export const FIRE_SCENE = '<svg viewBox="0 0 320 122" fill="none" aria-hidden="true">' +
+  '<defs><radialGradient id="gl" cx="50%" cy="60%" r="55%">' +
+  '<stop offset="0%" stop-color="#FF8A3D" stop-opacity=".40"/><stop offset="100%" stop-color="#FF8A3D" stop-opacity="0"/>' +
+  '</radialGradient></defs>' +
+  '<ellipse cx="160" cy="70" rx="120" ry="62" fill="url(#gl)"/>' +
+  '<ellipse cx="160" cy="112" rx="118" ry="8" fill="rgba(247,208,98,.10)"/>' +
+  person(74, 88, 1.15) + person(112, 96, .95) + person(208, 96, .95) + person(246, 88, 1.15) +
+  '<g transform="translate(160,58) scale(.52) translate(-60,-70)">' +
+  '<path d="M60 14c13 22 32 32 32 56 0 21-14 36-32 36S28 91 28 70c0-15 9-22 15-33 3 9 6 13 11 15-3-15 1-27 6-38z" fill="#FF8A3D"/>' +
+  '<path d="M60 54c7 11 16 16 16 27 0 11-7 19-16 19s-16-8-16-19c0-8 5-12 9-19 1 6 4 8 7 9-1-7 0-12 0-17z" fill="#FFE9A8"/>' +
+  '<rect x="32" y="102" width="56" height="7" rx="3.5" fill="#7A3A1C" transform="rotate(-9 60 106)"/>' +
+  '<rect x="32" y="102" width="56" height="7" rx="3.5" fill="#93501F" transform="rotate(9 60 106)"/>' +
+  '</g>' +
+  '<circle cx="150" cy="30" r="1.6" fill="#F7D062" opacity=".8"/><circle cx="172" cy="22" r="1.2" fill="#F7D062" opacity=".6"/>' +
+  '<circle cx="160" cy="40" r="1" fill="#FBBA59" opacity=".7"/>' +
+  '</svg>';
+
 export const ICON = {
   chats: svg('<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-4 3v-4.6A8.5 8.5 0 1 1 21 11.5z"/>'),
   phone: svg('<path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1z"/>'),
