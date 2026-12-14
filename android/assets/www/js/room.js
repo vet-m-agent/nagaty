@@ -305,8 +305,22 @@ export function roomView(deps) {
   }
 
   /* ---------- إكس أو ---------- */
+  /* ---------- شريط الجولة والنتيجة (لكل الألعاب) ---------- */
+  function scoreRow(st, seat) {
+    const seats = room.seats || [];
+    const sc = (i) => (st.score ? (st.score[i] || 0) : st.wins ? (st.wins[i] || 0) : 0);
+    return h('div', { class: 'rg-scorerow' },
+      h('span', { class: 'rg-round', text: 'جولة ' + (st.round || 1) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[seats[seat]] || 'أنت' }),
+      h('span', { class: 'rg-scoren', text: String(sc(seat)) }),
+      h('span', { class: 'rg-colon', text: ':' }),
+      h('span', { class: 'rg-scoren', text: String(sc(1 - seat)) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[seats[1 - seat]] || 'الخصم' }));
+  }
+
   function paintXo(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     const grid = h('div', { class: 'xo-grid' });
     const win = st.line || [];
     for (let i = 0; i < 9; i++) {
@@ -323,6 +337,7 @@ export function roomView(deps) {
   /* ---------- سلم وتعبان ---------- */
   function paintSnakes(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     const grid = h('div', { class: 'sn-grid' });
     for (let row = 9; row >= 0; row--) {
       const cells = [];
@@ -351,6 +366,7 @@ export function roomView(deps) {
   /* ---------- لودو ---------- */
   function paintLudo(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     area.appendChild(ludoBoard(st, seat, (ti) => doAct({ t: 'move', token: ti })));
     const last = st.last;
     area.appendChild(h('div', { class: 'sn-info', text: last
@@ -451,6 +467,7 @@ export function roomView(deps) {
   /* ---------- طاولة الزهر ---------- */
   function paintTawla(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     area.appendChild(tawlaBoard(st, seat, (m) => doAct({ t: 'move', from: m.from, to: m.to, die: m.die })));
     const last = st.last;
     const line = !last ? 'ارم النرد عشان تبدأ'
@@ -476,24 +493,36 @@ export function roomView(deps) {
   /* ---------- دومينو ---------- */
   function paintDomino(st, seat, myTurn) {
     area.replaceChildren();
+    const seats = room.seats || [];
     const board = h('div', { class: 'rboard' });
     for (const t of st.board) board.appendChild(tileEl(t, 'hz'));
     const oppInfo = h('div', { class: 'ropp' });
     const hand = h('div', { class: 'rhand' });
     const row = h('div', { class: 'ract' });
-    const top = h('div', { class: 'rg-scorerow' },
-      h('span', { class: 'rg-round', text: 'جولة ' + (st.round || 1) }),
-      h('span', { class: 'rg-score', text: (room.names || {})[(room.seats || [])[seat]] || 'أنت' }),
-      h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[seat] || 0) }),
-      h('span', { class: 'rg-colon', text: ':' }),
-      h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[1 - seat] || 0) }),
-      h('span', { class: 'rg-score', text: (room.names || {})[(room.seats || [])[1 - seat]] || 'الخصم' }));
-    const timer = h('div', { class: 'rg-timer' }, h('span', { class: 'rg-tsec', text: '0:45' }));
-    area.appendChild(top);
-    area.appendChild(timer);
-    area.appendChild(board);
+
+    const table = h('div', { class: 'dm-table' });
+    const seatRow = h('div', { class: 'dm-seats' });
+    st.hands.forEach((hh, i) => {
+      if (i === seat) return;
+      const nm = (room.names || {})[seats[i]] || ('لاعب ' + (i + 1));
+      const isTeam = (st.n || 2) === 4 && i % 2 === seat % 2;
+      seatRow.appendChild(h('div', { class: 'dm-seat' + (isTeam ? ' team' : '') },
+        h('div', { class: 'dm-av' }, h('span', { text: String(nm).slice(0, 1) })),
+        h('div', { class: 'dm-badge', text: String((hh || []).length) }),
+        h('div', { class: 'dm-nm', text: nm })));
+    });
+    const hud = h('div', { class: 'dm-hud' },
+      h('span', { class: 'dm-chip', text: 'جولة ' + (st.round || 1) }),
+      h('span', { class: 'dm-chip gold', text: (st.score || [0, 0])[seat] + ' : ' + (st.score || [0, 0])[1 - seat] }),
+      h('span', { class: 'dm-chip', text: 'مخزن ' + st.stock.length }));
+    const timer = h('div', { class: 'rg-timer dm-timer' }, h('span', { class: 'rg-tsec', text: '0:45' }));
+    table.appendChild(seatRow);
+    table.appendChild(board);
+    table.appendChild(hand);
+    table.appendChild(hud);
+    table.appendChild(timer);
+    area.appendChild(table);
     area.appendChild(oppInfo);
-    area.appendChild(hand);
     area.appendChild(row);
     requestAnimationFrame(() => { board.scrollLeft = board.scrollWidth; });
 
@@ -512,7 +541,6 @@ export function roomView(deps) {
     tick();
     paintDomino._iv = setInterval(tick, 1000);
 
-    const seats = room.seats || [];
     const others = st.hands.map((_, i) => i).filter((i) => i !== seat);
     const teamTxt = (st.n || 2) === 4 ? ((i) => (i % 2 === seat % 2 ? 'شريكك' : 'خصم')) : (() => 'خصم');
     oppInfo.textContent = others.map((i) => ((room.names || {})[seats[i]] || ('لاعب ' + (i + 1))) + ' (' + teamTxt(i) + '): ' + ((st.hands[i] || []).length)).join(' · ') + ' · المخزن: ' + st.stock.length;
