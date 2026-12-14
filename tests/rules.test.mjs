@@ -2,6 +2,7 @@
 import xo from '../js/xo.js';
 import snakes, { LADDERS, SNAKES, GOAL } from '../js/snakes.js';
 import dominoes from '../js/games/dominoes.js';
+import ludo, { DONE, START, SAFE } from '../js/ludo.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✔', name); } else { fail++; console.log('  ✘', name, extra === undefined ? '' : JSON.stringify(extra)); } };
@@ -127,6 +128,46 @@ console.log('دومينو');
   const p2 = dominoes.apply(p1.state, { t: 'pass' }, 1);
   ok('قفل الطرفين بينهي الجولة بالأقل نقاط', !p2.error && p2.state.result && p2.state.result.winner === 0, p2.error);
   ok('نقاط الخصم بتتحسب للكاسب', !p2.error && p2.state.score[0] === 4, p2.error ? 0 : p2.state.score);
+}
+
+console.log('لودو (فردي)');
+{
+  let s = ludo.init(2);
+  ok('٤ قطع في البيت للاعبين', s.tokens[0].every((p) => p === -1) && s.tokens[1].every((p) => p === -1));
+  ok('الدور للأول', s.turn === 0);
+  let nonSix = null;
+  for (let seed = 1; seed < 400; seed++) {
+    const q = ludo.apply(Object.assign({}, s, { seed }), { t: 'roll' }, 0);
+    if (q.state && q.state.dice !== 6) { nonSix = q.state; break; }
+  }
+  ok('رمي مش ٦ ومفيش قطع مطلعة = الدور بيعدي', !!nonSix && nonSix.turn === 1 && !nonSix.awaiting, nonSix && nonSix.turn);
+  let six = null;
+  for (let seed = 1; seed < 400; seed++) {
+    const q = ludo.apply(Object.assign({}, s, { seed }), { t: 'roll' }, 0);
+    if (q.state && q.state.dice === 6) { six = q.state; break; }
+  }
+  ok('الرمي ٦ بيفتح اختيار القطعة', !!six && six.awaiting === true, six && six.dice);
+  const bad = ludo.move(s, { t: 'move', token: 0 }, 0);
+  ok('الحركة قبل الرمي تترفض', !!bad.error, bad.error);
+  const out = ludo.move(six, { t: 'move', token: 0 }, 0);
+  ok('٦ بتطلّع القطعة على خانة البداية', !out.error && out.state.tokens[0][0] === 0, out.error);
+  ok('٦ بتدي دور تاني', !out.error && out.state.turn === 0, out.error ? 0 : out.state.turn);
+  const wrongSeat = ludo.move(six, { t: 'move', token: 0 }, 1);
+  ok('اللي مش دوره مبيحركش', !!wrongSeat.error, wrongSeat.error);
+  const abs = (START[0] + 5) % 52;
+  const oppPos = ((abs - START[1]) % 52 + 52) % 52;
+  const kill2 = { players: 2, tokens: [[5, -1, -1, -1], [oppPos, -1, -1, -1]], turn: 0, awaiting: true, dice: 0, seed: 1, wins: [0, 0], round: 1, last: null };
+  const kq = ludo.move(kill2, { t: 'move', token: 0 }, 0);
+  ok('النزول على قطعة الخصم بترجّعها البيت', !kq.error && kq.state.tokens[1][0] === -1, kq.error || kq.state.tokens[1]);
+  ok('القتل بيدي دور تاني', !kq.error && kq.state.turn === 0, kq.error ? 0 : kq.state.turn);
+  const nearWin = { players: 2, tokens: [[DONE, DONE, DONE, DONE - 3], [-1, -1, -1, -1]], turn: 0, awaiting: true, dice: 3, seed: 1, wins: [0, 0], round: 1, last: null };
+  const wq = ludo.move(nearWin, { t: 'move', token: 3 }, 0);
+  ok('الوصول للنهاية بالرقم المظبوط = فوز', !wq.error && wq.state.result && wq.state.result.winner === 0, wq.error);
+  ok('عدّاد الانتصارات زاد', !wq.error && wq.state.wins[0] === 1, wq.error ? 0 : wq.state.wins);
+  const over = ludo.move(Object.assign({}, nearWin, { dice: 6 }), { t: 'move', token: 3 }, 0);
+  ok('تجاوز النهاية بالرقم يترفض', !!over.error, over.error);
+  const afterEnd = ludo.apply(wq.state, { t: 'roll' }, 1);
+  ok('مفيش لعب بعد نهاية الجولة', !!afterEnd.error, afterEnd.error);
 }
 
 console.log('\nالنتيجة: ' + pass + ' نجح، ' + fail + ' فشل');

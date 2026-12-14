@@ -1,3 +1,3 @@
 // رقم النسخة والبيلد — بيتحدّثوا تلقائيًا مع كل نشر
 export const VERSION = '1.45';
-export const BUILD = 95;
+export const BUILD = 96;
