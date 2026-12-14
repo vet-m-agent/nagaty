@@ -7,6 +7,7 @@ import { GAMES, gameById, GameHost } from './games.js';
 import { ChatScreen } from './chat.js';
 import { callView } from './call.js';
 import { gameView } from './gamesview.js';
+import { createRoom, joinRoom, roomView } from './room.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import { THEMES, getTheme, setTheme, applyTheme } from './theme.js';
 import * as Stories from './stories.js';
@@ -17,7 +18,7 @@ import { t, getLang, setLang, applyLang } from './i18n.js';
 const app = document.getElementById('app');
 let me = { uid: '', name: '', code: '', email: '', photo: '' };
 const MAX_PHOTO = 40000;
-let shell = null, chat = null, gameHost = null, gameEl = null, callEl = null, callTick = null;
+let shell = null, chat = null, gameHost = null, gameEl = null, callEl = null, callTick = null, roomEl = null;
 const route = { tab: 'chats' };
 let msgSub = null, chatsSub = null, blockedSub = null, groupsSub = null, grpDocSub = null;
 const rtcs = {};
@@ -474,6 +475,13 @@ function callsTab() {
 
 function playTab() {
   const box = h('div', {});
+  // دومينو أونلاين بالغرفة: قلب ركن الترفيه
+  box.appendChild(h('div', { class: 'rhero' },
+    h('div', { class: 'rhero-t', text: 'دومينو أونلاين' }),
+    h('div', { class: 'rhero-s', text: 'غرفة بكود، حركة فورية، وشات وصوت جانب اللعبة' }),
+    h('div', { class: 'rhero-b' },
+      h('button', { class: 'btn', text: 'اعمل غرفة', onclick: () => makeRoom() }),
+      h('button', { class: 'btn line', text: 'انضم بكود', onclick: () => joinSheet() }))));
   const grid = h('div', { class: 'tiles' });
   for (const g of GAMES) {
     grid.appendChild(h('button', { class: 'tile', onclick: () => pickOpponent(g.id) },
@@ -930,6 +938,47 @@ function paintGame() {
     app.appendChild(gameEl);
   }
   renderShell();
+}
+
+async function makeRoom() {
+  try {
+    const code = await createRoom(me.uid, me.name);
+    openRoom(code);
+  } catch (e) { toast('مش قادر أعمِل غرفة — جرّب تاني'); }
+}
+
+function joinSheet() {
+  const s = sheet('انضم لغرفة دومينو');
+  const inp = h('input', { type: 'text', placeholder: 'كود اللمّة', autocomplete: 'off', style: 'text-transform:uppercase' });
+  const go = h('button', { class: 'btn wide', text: 'ادخل الغرفة' });
+  go.onclick = async () => {
+    const r = await joinRoom(inp.value, me.uid, me.name);
+    if (!r.ok) { toast(r.err || 'مش قادر أدخل'); return; }
+    s.remove();
+    openRoom(r.code);
+  };
+  s.querySelector('.sheet').appendChild(h('div', { class: 'field' }, inp));
+  s.querySelector('.sheet').appendChild(go);
+  app.appendChild(s);
+  setTimeout(() => inp.focus(), 120);
+}
+
+function openRoom(code) {
+  closeRoom();
+  roomEl = roomView({
+    code, uid: me.uid, myName: () => me.name,
+    onExit: () => { closeRoom(); renderShell(); },
+    onVoice: (peer) => { if (!DB.chatOf(peer)) { toast('محتاج محادثة مع الطرف ده الأول'); return; } startCall(peer, false); }
+  });
+  app.appendChild(roomEl);
+  renderShell();
+}
+
+function closeRoom() {
+  if (!roomEl) return;
+  try { if (roomEl.__stop) roomEl.__stop(); } catch (e) {}
+  roomEl.remove();
+  roomEl = null;
 }
 
 function pickOpponent(gameId) {
