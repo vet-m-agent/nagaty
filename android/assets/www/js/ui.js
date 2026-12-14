@@ -94,6 +94,7 @@ export const ICON = {
   smile: svg('<circle cx="12" cy="12" r="8.6"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><path d="M9 9.6h.01M15 9.6h.01"/>'),
   users: svg('<circle cx="9" cy="8.5" r="3.2"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0"/><path d="M16.2 6.2a3 3 0 0 1 0 5.6M17.6 14.4a5.6 5.6 0 0 1 3.6 5.1"/>'),
   camera: svg('<path d="M4 8.5h3l1.4-2h7.2l1.4 2h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/>'),
+  flame: svg('<path d="M12 3c3 5 7 7 7 12a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3-1-3 0-6 1-8z" fill="currentColor" stroke="none"/>'),
   play: svg('<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>'),
   pause: svg('<path d="M7.5 5h3.5v14H7.5zM13 5h3.5v14H13z" fill="currentColor" stroke="none"/>'),
   warn: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.6M12 16.2h.01"/>'),
