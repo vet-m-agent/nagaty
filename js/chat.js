@@ -26,7 +26,7 @@ export function ChatScreen(deps) {
     micBtn = h('button', { class: 'iconbtn micbtn', html: ICON.mic, title: 'تسجيل صوتي', onclick: () => toggleRec() });
     imgBtn = h('button', { class: 'iconbtn imgbtn', html: ICON.camera, title: 'صورة', onclick: () => pickImage() });
     recTime = h('span', { class: 'rt', text: '0:00' });
-    cancelBtn = h('button', { class: 'iconbtn cancelrec', html: ICON.x, title: 'إلغاء', onclick: () => stopRec(false) });
+    cancelBtn = h('button', { class: 'iconbtn cancelrec hidden', html: ICON.x, title: 'إلغاء', onclick: () => stopRec(false) });
     recBar = h('div', { class: 'recbar hidden' }, h('span', { class: 'dot' }), recTime, h('span', { class: 'hint', text: 'جاري التسجيل…' }));
     inpWrap = h('div', { class: 'inp' }, inp);
 
