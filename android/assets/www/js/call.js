@@ -38,7 +38,7 @@ export function callView(s, deps) {
     root.appendChild(top);
   } else {
     // صوت: دايرة فيها النار في النص وأصحاب اللمة حوالينها
-    const seatPeer = h('div', { class: 'seat', style: 'left:50%;top:15%' },
+    const seatPeer = h('div', { class: 'seat', style: 'left:50%;top:12%' },
       h('div', { class: 'av' }, initial(name)),
       h('div', { class: 'lbl', text: name }));
     const seatMe = h('div', { class: 'seat me', style: 'left:50%;top:85%' },
@@ -52,7 +52,8 @@ export function callView(s, deps) {
     root.appendChild(h('div', { class: 'cv-top' },
       h('div', { class: 'cv-name', text: name }),
       badge));
-    root.appendChild(h('div', { class: 'ring' },
+    const rs = Math.round(Math.min(window.innerWidth * 0.84, 320, window.innerHeight * 0.44));
+    root.appendChild(h('div', { class: 'ring', style: 'width:' + rs + 'px;height:' + rs + 'px;flex:0 0 auto' },
       h('div', { class: 'dash' }),
       h('div', { class: 'dash2' }),
       h('div', { class: 'fire', html: FIRE }),
