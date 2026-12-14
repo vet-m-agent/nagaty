@@ -23,6 +23,7 @@ const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || 
 
 // لودو كمان فيه مصفوفة جوه مصفوفة (قطع كل لاعب) — نفس الحل
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
+const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].maxPlayers) || 2;
 const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
 const packState = (gid, s) => (gid === 'dominoes' ? pack(s) : gid === 'ludo' ? packL(s) : s);
 const unpackState = (gid, s) => (gid === 'dominoes' ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
@@ -42,7 +43,7 @@ export async function createRoom(uid, name, gameId) {
     const cur = await getDoc(ref);
     if (cur.exists()) continue;
     await setDoc(ref, {
-      gameId: gid, code, seats: [uid], names: { [uid]: name || 'لاعب' },
+      gameId: gid, code, seats: [uid], maxSeats: maxSeatsOf(gid), names: { [uid]: name || 'لاعب' },
       state: null, version: 0, createdAt: Date.now(), updatedAt: Date.now(),
       seen: { [uid]: Date.now() }, host: uid
     });
@@ -60,7 +61,8 @@ export async function joinRoom(code, uid, name) {
   const d = cur.data();
   const seats = d.seats || [];
   if (seats.indexOf(uid) >= 0) return { ok: true, code: c, gameId: d.gameId };
-  if (seats.length >= 2) return { err: 'الغرفة مليانة بلاعبين' };
+  const max = d.maxSeats || maxSeatsOf(d.gameId);
+  if (seats.length >= max) return { err: 'الغرفة مليانة' };
   await updateDoc(ref, { seats: seats.concat([uid]), ['names.' + uid]: name || 'لاعب', ['seen.' + uid]: Date.now(), updatedAt: Date.now() });
   return { ok: true, code: c, gameId: d.gameId };
 }
@@ -75,7 +77,8 @@ async function dealIfReady(code, uid) {
     const d = await tx.get(ref);
     if (!d.exists()) return;
     const v = d.data();
-    if ((v.seats || []).length < 2 || v.state) return;
+    const need = v.maxSeats || maxSeatsOf(v.gameId);
+    if ((v.seats || []).length < need || v.state) return;
     if (v.seats[0] !== uid) return;
     const rules = RULES[v.gameId] || dominoes;
     const st = rules.init();
@@ -217,16 +220,22 @@ export function roomView(deps) {
     curOpp = seats[1 - seat] || null;
     const oppName = curOpp ? ((room.names || {})[curOpp] || 'خصمك') : null;
     titleEl.textContent = GAME_NAMES[room.gameId] || 'لعبة';
-    chipEl.textContent = oppName ? ('#' + room.code + ' · ' + oppName) : ('#' + room.code + ' · مستني لاعب');
+    const need = room.maxSeats || maxSeatsOf(room.gameId);
+    chipEl.textContent = seats.length >= need ? ('#' + room.code + ' · ' + (seats.length > 2 ? (seats.length + ' لاعبين') : oppName))
+      : ('#' + room.code + ' · ' + seats.length + '/' + need);
     voiceBtn.classList.toggle('hidden', !curOpp);
 
     cards.replaceChildren();
-    cards.appendChild(playerCard(seat < 0 ? 0 : seat, true));
-    cards.appendChild(h('span', { class: 'rg-vs', text: 'VS' }));
-    cards.appendChild(playerCard(seat === 0 ? 1 : 0, false));
+    if (seats.length <= 2) {
+      cards.appendChild(playerCard(seat < 0 ? 0 : seat, true));
+      cards.appendChild(h('span', { class: 'rg-vs', text: 'VS' }));
+      cards.appendChild(playerCard(seat === 0 ? 1 : 0, false));
+    } else {
+      for (let i = 0; i < seats.length; i++) cards.appendChild(playerCard(i, i === seat));
+    }
 
     if (!room.state) {
-      pill.textContent = oppName ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' لصاحبك';
+      pill.textContent = seats.length >= (room.maxSeats || maxSeatsOf(room.gameId)) ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' للي معاك';
       area.replaceChildren();
       note.textContent = '';
       acts.replaceChildren();
