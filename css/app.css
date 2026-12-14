@@ -932,3 +932,13 @@ body.has-content .brandwm{display:none}
 .dm-timer .rg-tsec{font-size:16px;padding:2px 12px;border-radius:12px}
 .roomview .rg-acts{justify-content:flex-end;gap:8px;background:transparent;border:0;padding:0}
 .roomview .rg-acts .rg-btn{width:auto;padding:8px 14px;border-radius:999px;font-size:12px}
+/* دومينو: تفاصيل أخيرة */
+.roomview:has(.dm-table) .rg-players{display:none}
+.roomview:has(.dm-table) .ropp{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.roomview:has(.dm-table) .rg-area{padding:8px 6px}
+.dm-table{min-height:430px;display:flex;flex-direction:column;justify-content:center}
+.dm-table .rboard{flex:0 0 auto;min-height:110px}
+.dm-table .rhand{margin-top:auto}
+.roomview .rg-acts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.roomview .rg-acts .rg-btn{flex:0 0 auto !important;width:auto !important;min-width:0;padding:8px 16px;border-radius:999px;font-size:12px}
+.roomview .rg-leave{max-width:240px;margin:6px auto 0}
