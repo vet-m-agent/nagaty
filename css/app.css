@@ -1003,3 +1003,13 @@ body.has-content .brandwm{display:none}
   box-shadow:0 10px 24px rgba(0,0,0,.4), inset 0 0 22px rgba(0,0,0,.35);
   background:radial-gradient(120% 120% at 50% 0%, #3C1A6E, #1E0C3A 75%);
 }
+/* دومينو: الترابيزة تملأ الشاشة والأزرار على طرفها */
+.roomview:has(.dm-table){display:flex;flex-direction:column;min-height:100dvh;position:relative;padding-bottom:6px}
+.roomview:has(.dm-table) .rg-area{flex:1 1 auto;display:flex;min-height:0;padding:6px}
+.roomview:has(.dm-table) .dm-table{flex:1 1 auto;min-height:0}
+.roomview:has(.dm-table) .rg-note{display:none}
+.roomview:has(.dm-table) .rg-acts{position:absolute;z-index:6;bottom:14px;inset-inline-end:12px;flex-direction:column;gap:8px;align-items:flex-end}
+.roomview:has(.dm-table) .rg-acts .rg-btn{width:44px !important;height:44px;padding:0 !important;border-radius:50% !important;display:grid;place-items:center;font-size:0}
+.roomview:has(.dm-table) .rg-acts .rg-btn .ci{font-size:16px;display:grid;place-items:center}
+.roomview:has(.dm-table) .rg-acts .rg-btn span:not(.ci){display:none}
+.roomview:has(.dm-table) .rg-leave{max-width:200px;margin:4px auto 0;font-size:12px;padding:8px 14px}
