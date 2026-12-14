@@ -86,7 +86,7 @@ export async function act(code, uid, action) {
       if (!v.state) throw new Error('اللعبة لسه مجهزة');
       const rules = RULES[v.gameId] || dominoes;
       const cur = v.gameId === 'dominoes' ? unpack(v.state) : v.state;
-      const res = rules.apply(cur, action, seat);
+      const res = (rules.move && action && action.t === 'move') ? rules.move(cur, action, seat) : rules.apply(cur, action, seat);
       if (res.error) throw new Error(res.error);
       tx.update(ref, {
         state: v.gameId === 'dominoes' ? pack(res.state) : res.state,
