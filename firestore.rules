@@ -13,15 +13,19 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/chats/$(chatId)).data;
     }
     function chatApproved(chatId) {
+      // محادثة قديمة (اتعملت قبل الموافقة) مالهاش state => معتبرة معتمدة
       return signedIn()
-        && chatDoc(chatId).state == 'approved'
-        && request.auth.uid in chatDoc(chatId).members;
+        && request.auth.uid in chatDoc(chatId).members
+        && (!('state' in chatDoc(chatId)) || chatDoc(chatId).state == 'approved');
     }
     function groupDoc(gid) {
       return get(/databases/$(database)/documents/groups/$(gid)).data;
     }
     function groupApproved(gid) {
-      return signedIn() && groupDoc(gid).status[request.auth.uid] == 'approved';
+      // جروب قديم مالوش status => كل الأعضاء معتمدين
+      return signedIn()
+        && request.auth.uid in groupDoc(gid).members
+        && (!('status' in groupDoc(gid)) || groupDoc(gid).status[request.auth.uid] == 'approved');
     }
 
     // الملف الشخصي: صاحبه بس (الاسم والصورة base64 والكود)

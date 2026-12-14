@@ -116,12 +116,19 @@ function startApp() {
 }
 
 function applyGroups(list) {
-  for (const g of list) {
+  for (let g of list) {
+    const legacyG = !g.status;
+    if (legacyG) {
+      FB.migrateGroup(g.id, me.uid);
+      const st2 = {};
+      for (const u of (g.members || [])) st2[u] = 'approved';
+      g = Object.assign({}, g, { status: st2 });
+    }
     DB.ensureChat(g.id, {
       isGroup: true, gid: g.id, name: g.name || 'جروب',
       members: g.members || [], names: g.names || {}, photos: g.photos || {},
       status: g.status || {}, owner: g.owner || '', last: g.lastMsg || null,
-      myState: ((g.status || {})[me.uid]) || ''
+      myState: ((g.status || {})[me.uid]) || 'approved'
     });
   }
   renderShell();
@@ -139,6 +146,9 @@ function applyChats(list) {
       continue;
     }
     alive[peer] = 1;
+    const legacy = (c.state === undefined || c.state === null || c.state === '');
+    if (legacy && c.id) { FB.migrateChat(c.id); }
+    const st = legacy ? 'approved' : c.state;
     const unread = c.lastMsg && c.lastMsg.uid !== me.uid && ((c.lastRead && c.lastRead[me.uid]) || 0) < c.lastMsg.at;
     const prev = DB.chatOf(peer) || {};
     DB.ensureChat(peer, {
@@ -148,12 +158,12 @@ function applyChats(list) {
       last: c.lastMsg || null,
       unread: unread ? 1 : 0,
       lastRead: c.lastRead || {},
-      state: c.state || '',
+      state: st,
       createdBy: c.createdBy || '',
-      needsApproval: c.state === 'pending' && c.createdBy !== me.uid,
-      waiting: c.state === 'pending' && c.createdBy === me.uid
+      needsApproval: st === 'pending' && c.createdBy !== me.uid && !c.lastMsg,
+      waiting: st === 'pending' && c.createdBy === me.uid && !c.lastMsg
     });
-    if (c.state === 'approved' && c.id && !rtcs[peer]) {
+    if (st === 'approved' && c.id && !rtcs[peer]) {
       try { rtcFor(peer); } catch (e) {}
     }
   }
@@ -277,7 +287,7 @@ function chatsTab() {
         h('div', { class: 'l1' },
           h('div', { class: 'nm', text: c.name }),
           h('div', { class: 'tm', text: last ? fmtWhen(last.at) : '' })),
-        h('div', { class: 'l2' }, h('span', { text: (c.waiting || (c.isGroup && c.myState === 'pending'))
+        h('div', { class: 'l2' }, h('span', { text: ((c.waiting || (c.isGroup && c.myState === 'pending')) && !last)
           ? 'مستني الموافقة'
           : last
             ? (last.uid === me.uid ? 'أنت: ' : (c.isGroup && last.name ? last.name + ': ' : '')) + (last.sticker ? (stickerById(last.sticker) || {}).emoji || 'استيكر' : last.text)
@@ -361,8 +371,8 @@ function openChat(peer) {
   const c = DB.chatOf(peer);
   if (!c) return;
   if (c.needsApproval) { toast('لازم توافق على الطلب الأول'); return; }
-  if (!c.isGroup && c.state !== 'approved') { toast('مستني موافقة الطرف التاني'); return; }
-  if (c.isGroup && c.myState !== 'approved') { toast('مستني موافقة صاحب الجروب'); return; }
+  if (!c.isGroup && c.state !== 'approved' && !(c.msgs && c.msgs.length)) { toast('مستني موافقة الطرف التاني'); return; }
+  if (c.isGroup && c.myState !== 'approved' && !(c.msgs && c.msgs.length)) { toast('مستني موافقة صاحب الجروب'); return; }
   if (!chat) {
     chat = ChatScreen({
       onBack: closeChat,
