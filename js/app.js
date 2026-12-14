@@ -11,6 +11,7 @@ import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import * as Stories from './stories.js';
 import { VERSION, BUILD } from './version.js';
 import { brandMark } from './brand.js';
+import { t, getLang, setLang, applyLang } from './i18n.js';
 
 const app = document.getElementById('app');
 let me = { uid: '', name: '', code: '', email: '', photo: '' };
@@ -111,6 +112,7 @@ function watermark() {
 }
 
 function startApp() {
+  applyLang();
   app.replaceChildren();
   app.appendChild(watermark());
   shell = h('div', { class: 'shell' });
@@ -219,7 +221,7 @@ function header() {
     h('div', { class: 'mark', html: FIRE }),
     h('div', { class: 'brand' },
       h('div', { class: 'title', text: '7amlagaa' }),
-      h('div', { class: 'tagline', text: 'لمة الصحاب' })
+      h('div', { class: 'tagline', text: t('hdr.tag') })
     ),
     h('div', { class: 'sp' }),
     h('button', { class: 'me', onclick: cardSheet }, avatar(me.name, '', me.photo)),
@@ -236,10 +238,10 @@ function nav() {
     return b;
   };
   return h('div', { class: 'nav' },
-    mk('chats', 'الشات', ICON.chats),
-    mk('lama', 'اللمة', ICON.flame),
-    mk('calls', 'الكول', ICON.phone),
-    mk('play', 'الألعاب', ICON.game)
+    mk('chats', t('nav.chats'), ICON.chats),
+    mk('lama', t('nav.lama'), ICON.flame),
+    mk('calls', t('nav.calls'), ICON.phone),
+    mk('play', t('nav.play'), ICON.game)
   );
 }
 
@@ -393,7 +395,7 @@ function chatsTab() {
     .map((c) => c.id);
   box.appendChild(Stories.storiesBar({ contacts }));
   if (!list.length) {
-    box.appendChild(emptyState('مفيش محادثات. اضغط + واكتب كود اللي عايز تكلمه.'));
+    box.appendChild(emptyState(t('empty.chats')));
   }
   let reqHead = false;
   const reqTitle = () => { if (reqHead) return null; reqHead = true; return h('div', { class: 'req-h', text: 'طلبات' }); };
@@ -453,7 +455,7 @@ function chatsTab() {
 function callsTab() {
   const list = DB.callList();
   const box = h('div', {});
-  if (!list.length) box.appendChild(emptyState('مفيش مكالمات.'));
+  if (!list.length) box.appendChild(emptyState(t('empty.calls')));
   for (const c of list) {
     box.appendChild(h('div', { class: 'callrow' },
       avatar(nameOf(c.peer)),
@@ -980,8 +982,17 @@ function newChatSheet() {
 }
 
 function settingsSheet() {
-  const s = sheet('الإعدادات');
+  const s = sheet(t('set.title'));
   const box = s.querySelector('.sheet');
+  // اللغة
+  const arB = h('button', { class: 'segbtn' + (getLang() === 'ar' ? ' on' : ''), text: 'عربي' });
+  const enB = h('button', { class: 'segbtn' + (getLang() === 'en' ? ' on' : ''), text: 'English' });
+  const pick = (v) => { setLang(v); s.remove(); renderShell(); if (chat && chat.alive()) chat.sync(); settingsSheet(); };
+  arB.onclick = () => pick('ar');
+  enB.onclick = () => pick('en');
+  box.appendChild(h('div', { class: 'setrow' },
+    h('div', { class: 'lb' }, t('set.lang'), h('small', { text: t('set.lang.hint') })),
+    h('div', { class: 'seg' }, arB, enB)));
   const b1 = h('button', { class: 'segbtn' + (DB.setting('approveNew') ? '' : ' on'), text: 'بالكود بس' });
   const b2 = h('button', { class: 'segbtn' + (DB.setting('approveNew') ? ' on' : ''), text: 'بالكود + موافقتي' });
   b1.onclick = () => { DB.setSetting('approveNew', false); b1.classList.add('on'); b2.classList.remove('on'); };
@@ -1003,7 +1014,7 @@ function settingsSheet() {
   if (dec.length) box.appendChild(h('button', { class: 'btn line sm', text: 'امسح الطلبات المرفوضة', onclick: () => { DB.clearDeclined(); s.remove(); settingsSheet(); } }));
   box.appendChild(h('div', { class: 'note', text: 'الرسايل بتتخزن في حسابك على Firebase ومحدش غيرك وغير الطرف التاني يقدر يقراها. المكالمات P2P مشفّرة.' }));
   box.appendChild(h('div', { class: 'verline', text: '7amlagaa · نسخة ' + VERSION + ' · بناء ' + BUILD }));
-  box.appendChild(h('button', { class: 'btn line wide', text: 'بطاقتي', onclick: () => { s.remove(); cardSheet(); } }));
+  box.appendChild(h('button', { class: 'btn line wide', text: t('set.card'), onclick: () => { s.remove(); cardSheet(); } }));
   app.appendChild(s);
 }
 
