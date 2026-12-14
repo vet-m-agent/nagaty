@@ -241,6 +241,7 @@ function pickAndPost(opts) {
       await postFromFile(file, opts.contacts);
       toast('الستوري اتنشر — هيتشاف 24 ساعة');
       try { await refresh(); } catch (e) { onChange(); }
+      setTimeout(onChange, 500);
     } catch (e) {
       const m = e && e.message;
       toast(m === 'no-audience' ? 'مفيش حد معتمد تشوف ستوريك' : m === 'too-big' ? 'الصورة كبيرة جدًا' : 'مش قادر أنشر الستوري');
