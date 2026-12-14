@@ -206,6 +206,32 @@ service cloud.firestore {
       }
     }
 
+    // غرف الألعاب: بكود، لاعبين اتنين بس، والشات جواها
+    match /rooms/{roomId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.gameId == 'dominoes'
+        && request.resource.data.seats.size() == 1
+        && request.resource.data.seats[0] == request.auth.uid;
+      allow update: if signedIn() && (
+        (request.auth.uid in resource.data.seats)
+        || (resource.data.seats.size() == 1
+            && request.resource.data.seats.size() == 2
+            && request.auth.uid in request.resource.data.seats
+            && request.resource.data.seats[0] == resource.data.seats[0])
+      );
+      allow delete: if signedIn() && request.auth.uid in resource.data.seats;
+
+      match /chat/{msgId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.seats
+          && request.resource.data.uid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
     // ستوري: صور بتختفي بعد 24 ساعة، والجمهور بس اللي في audience
     match /stories/{storyId} {
       allow get: if signedIn() && (resource == null || canReadStory());

@@ -6,7 +6,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc,
-  onSnapshot, query, where, serverTimestamp, updateDoc, arrayUnion
+  onSnapshot, query, where, serverTimestamp, updateDoc, arrayUnion,
+  runTransaction, orderBy, limit
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const FB = {
@@ -21,7 +22,7 @@ export const FB = {
 const app = initializeApp(FB);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export { onAuthStateChanged, signOut, updateProfile, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, doc, query, where, serverTimestamp, arrayUnion };
+export { onAuthStateChanged, signOut, updateProfile, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, doc, query, where, serverTimestamp, arrayUnion, runTransaction, orderBy, limit };
 
 /* ---------- الكود السري ---------- */
 export const genCode = () => {
