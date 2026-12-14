@@ -12,10 +12,14 @@ import tawla, { legalMoves as twMoves } from './tawla.js';
 import chess from './games/chess.js';
 import tarneeb from './tarneeb.js';
 import { tarneebBoard } from './tarneebboard.js';
+import autobus from './autobus.js';
+import { autobusBoard } from './autobusboard.js';
+import jasees from './jasees.js';
+import { jaseesBoard } from './jaseesboard.js';
 import { tawlaBoard } from './tawlaboard.js';
 
-const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب' };
+const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb, autobus, jasees };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب', autobus: 'أتوبيس كومبليت', jasees: 'الجاسوس' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -38,8 +42,20 @@ const unpack = (s) => {
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
 const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].fixedPlayers) || 2;
 const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
-const packState = (gid, s) => (gid === 'dominoes' ? pack(s) : gid === 'ludo' ? packL(s) : s);
-const unpackState = (gid, s) => (gid === 'dominoes' ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
+const packAB = (s) => Object.assign({}, s, { answers: (s.answers || []).reduce((o, row, i) => { o[i] = row; return o; }, {}) });
+const unpackAB = (s) => {
+  const a = s.answers;
+  let answers;
+  if (Array.isArray(a)) answers = a;
+  else if (a && typeof a === 'object') answers = Object.keys(a).sort((x, y) => Number(x) - Number(y)).map((k) => a[k] || []);
+  else answers = [];
+  const n = s.n || 2;
+  while (answers.length < n) answers.push((s.cats || []).map(() => ''));
+  return Object.assign({}, s, { answers });
+};
+const PACKED = { dominoes: 1, tarneeb: 1 };
+const packState = (gid, s) => (gid === 'autobus' ? packAB(s) : PACKED[gid] ? pack(s) : gid === 'ludo' ? packL(s) : s);
+const unpackState = (gid, s) => (gid === 'autobus' ? unpackAB(s) : PACKED[gid] ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
 
 export function newCode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -234,7 +250,8 @@ export function roomView(deps) {
     const oppName = curOpp ? ((room.names || {})[curOpp] || 'خصمك') : null;
     titleEl.textContent = GAME_NAMES[room.gameId] || 'لعبة';
     const need = room.maxSeats || maxSeatsOf(room.gameId);
-    chipEl.textContent = seats.length >= need ? ('#' + room.code + ' · ' + (seats.length > 2 ? (seats.length + ' لاعبين') : oppName))
+    const rnd = room.state && room.state.round ? (' · جولة ' + room.state.round) : '';
+    chipEl.textContent = seats.length >= need ? ('#' + room.code + ' · ' + (seats.length > 2 ? (seats.length + ' لاعبين') : oppName) + rnd)
       : ('#' + room.code + ' · ' + seats.length + '/' + need);
     voiceBtn.classList.toggle('hidden', !curOpp);
 
@@ -260,7 +277,9 @@ export function roomView(deps) {
     const turnSeat = room.gameId === 'chess' ? chessSide : st.turn;
     const myTurn = !st.result && turnSeat === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
-    const endTxt = st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
+    const endTxt = room.gameId === 'jasees' ? (st.result ? (st.result.tie ? 'تعادل' : (st.result.winner === 'crew' ? 'اللاعبين كسبوا' : 'الجاسوس كسب')) : (st.phase === 'vote' ? 'تصويت · جولة ' + st.round : 'نقاش · جولة ' + st.round)) : room.gameId === 'autobus'
+      ? (st.result ? (st.result.tie ? 'تعادل' : nm(st.result.winner) + ' كسب') : ('جولة ' + st.round + ' · حرف ' + st.letter))
+      : st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
 
     pill.replaceChildren(h('span', { class: 'sp', text: '✦' }),
       h('span', { text: endTxt }),
@@ -280,6 +299,8 @@ export function roomView(deps) {
     else if (room.gameId === 'tawla') paintTawla(st, seat, myTurn);
     else if (room.gameId === 'chess') paintChess(st, seat, myTurn);
     else if (room.gameId === 'tarneeb') paintTarneeb(st, seat, myTurn);
+    else if (room.gameId === 'autobus') paintAutobus(st, seat, myTurn);
+    else if (room.gameId === 'jasees') paintJasees(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -344,6 +365,23 @@ export function roomView(deps) {
       }
     }
     note.textContent = 'في البيت ' + st.tokens[seat].filter((p) => p === -1).length + ' · خلّصت ' + st.tokens[seat].filter((p) => p === DONE).length;
+  }
+
+  /* ---------- الجاسوس ---------- */
+  function paintJasees(st, seat, myTurn) {
+    area.replaceChildren();
+    const nm = (room.seats || []).map((u, i) => (room.names || {})[u] || ('لاعب ' + (i + 1)));
+    const view = jasees.view(st, seat);
+    area.appendChild(jaseesBoard(st, seat, nm, (a) => doAct(a), view));
+    note.textContent = '٣ جولات · الجاسوس واحد منكم';
+  }
+
+  /* ---------- أتوبيس كومبليت ---------- */
+  function paintAutobus(st, seat, myTurn) {
+    area.replaceChildren();
+    const nm = (room.seats || []).map((u, i) => (room.names || {})[u] || ('لاعب ' + (i + 1)));
+    area.appendChild(autobusBoard(st, seat, nm, (a) => doAct(a), myTurn));
+    note.textContent = '٧ نقط لكل إجابة صح · ٥ جولات';
   }
 
   /* ---------- طرنيب ---------- */
@@ -443,11 +481,36 @@ export function roomView(deps) {
     const oppInfo = h('div', { class: 'ropp' });
     const hand = h('div', { class: 'rhand' });
     const row = h('div', { class: 'ract' });
+    const top = h('div', { class: 'rg-scorerow' },
+      h('span', { class: 'rg-round', text: 'جولة ' + (st.round || 1) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[(room.seats || [])[seat]] || 'أنت' }),
+      h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[seat] || 0) }),
+      h('span', { class: 'rg-colon', text: ':' }),
+      h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[1 - seat] || 0) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[(room.seats || [])[1 - seat]] || 'الخصم' }));
+    const timer = h('div', { class: 'rg-timer' }, h('span', { class: 'rg-tsec', text: '0:45' }));
+    area.appendChild(top);
+    area.appendChild(timer);
     area.appendChild(board);
     area.appendChild(oppInfo);
     area.appendChild(hand);
     area.appendChild(row);
     requestAnimationFrame(() => { board.scrollLeft = board.scrollWidth; });
+
+    if (paintDomino._iv) clearInterval(paintDomino._iv);
+    const secEl = timer.querySelector('.rg-tsec');
+    const tick = () => {
+      if (!timer.isConnected) { clearInterval(paintDomino._iv); return; }
+      const left = Math.max(0, Math.round(((st.turnMs || 45000) - (Date.now() - (st.turnStart || Date.now()))) / 1000));
+      secEl.textContent = '0:' + String(left).padStart(2, '0');
+      timer.classList.toggle('warn', left <= 10);
+      if (left === 0) {
+        clearInterval(paintDomino._iv);
+        if (myTurn) doAct({ t: 'timeout' });
+      }
+    };
+    tick();
+    paintDomino._iv = setInterval(tick, 1000);
 
     const seats = room.seats || [];
     const others = st.hands.map((_, i) => i).filter((i) => i !== seat);
