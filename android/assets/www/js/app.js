@@ -10,7 +10,7 @@ import { gameView } from './gamesview.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import * as Stories from './stories.js';
 import { VERSION, BUILD } from './version.js';
-import { BRAND_SVG } from './brand.js';
+import { brandMark } from './brand.js';
 
 const app = document.getElementById('app');
 let me = { uid: '', name: '', code: '', email: '', photo: '' };
@@ -107,7 +107,7 @@ FB.onAuthStateChanged(FB.auth, async (user) => {
 
 // خلفية العلامة: 7amlagaa متحرّكة ورا كل تبويب، خفيفة ومابتلمسش أي حاجة
 function watermark() {
-  return h('div', { class: 'brandwm', 'aria-hidden': 'true' }, h('div', { class: 'wm-art', html: BRAND_SVG }));
+  return h('div', { class: 'brandwm', 'aria-hidden': 'true' }, h('div', { class: 'wm-art', html: brandMark('A') }));
 }
 
 function startApp() {
@@ -585,11 +585,13 @@ function openChat(peer) {
   // نقفل أي شاشة شات قديمة قبل ما نفتح، عشان مايتكدّسوش فوق بعض
   if (chat.alive()) { try { chat.close(); } catch (e) {} }
   chat.open(peer);
+  document.body.classList.add('chat-open');
   window.__chatId = c.chatId || '';
   renderShell();
 }
 
 function closeChat() {
+  document.body.classList.remove('chat-open');
   if (chat) chat.close();
   if (msgSub) { try { msgSub(); } catch (e) {} msgSub = null; }
   renderShell();
