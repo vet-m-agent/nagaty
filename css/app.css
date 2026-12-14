@@ -448,7 +448,7 @@ body{
 .ring{position:relative;--rs:min(84vw,320px,44vh);width:var(--rs);height:var(--rs);margin:8px auto 0;flex:0 0 auto}
 .ring .dash{position:absolute;inset:0;border:1px dashed rgba(247,208,98,.28);border-radius:50%}
 .ring .dash2{position:absolute;inset:12%;border:1px solid rgba(247,208,98,.10);border-radius:50%}
-.ring .fire{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:118px;height:140px}
+.ring .fire{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:94px;height:112px}
 .ring .fire svg{width:100%;height:100%;filter:drop-shadow(0 10px 26px rgba(255,138,61,.45))}
 .seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:96px}
 .seat .av{width:62px;height:62px;font-size:21px;border:2px solid rgba(247,208,98,.45);box-shadow:0 6px 18px rgba(0,0,0,.4)}
