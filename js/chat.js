@@ -96,6 +96,7 @@ export function ChatScreen(deps) {
   }
 
   async function toggleRec() {
+    console.log('REC toggle has=' + !!rec);
     if (rec) { await stopRec(true); return; }
     const r = new Recorder();
     try {
@@ -106,6 +107,7 @@ export function ChatScreen(deps) {
       return;
     }
     rec = r;
+    console.log('REC started mime=' + r.mime);
     recUI(true);
     if (recTime) recTime.textContent = '0:00';
     clearInterval(recTimer);
@@ -123,13 +125,16 @@ export function ChatScreen(deps) {
     const r = rec;
     rec = null;
     recUI(false);
+    console.log('REC stopRec r=' + !!r + ' send=' + sendIt);
     if (!r) return;
     if (!sendIt) { r.cancel(); return; }
     const out = await r.stop();
+    console.log('REC stopped blob=' + (out && out.blob ? out.blob.size : 'null') + ' dur=' + (out && out.dur));
     if (!out || !out.blob || out.blob.size < 900) { toast('التسجيل قصير جدًا'); return; }
     let b64 = '';
     try { b64 = await b64Of(out.blob); } catch (e) { toast('مش قادر أقرا التسجيل'); return; }
     if (b64.length > MAX_B64) { toast('التسجيل كبير — جرّب تسجيل أقصر'); return; }
+    console.log('REC b64=' + b64.length + ' calling onAudio=' + (typeof deps.onAudio));
     deps.onAudio(pid, { b64, mime: out.mime, dur: Math.max(1, Math.min(MAX_AUDIO_SEC, Math.round(out.dur))) });
     sync();
   }
