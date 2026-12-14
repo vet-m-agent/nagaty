@@ -4,6 +4,7 @@ import snakes, { LADDERS, SNAKES, GOAL } from '../js/snakes.js';
 import dominoes from '../js/games/dominoes.js';
 import ludo, { DONE, START, SAFE } from '../js/ludo.js';
 import tawla, { CHECKERS, legalMoves, allHome } from '../js/tawla.js';
+import chess from '../js/games/chess.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✔', name); } else { fail++; console.log('  ✘', name, extra === undefined ? '' : JSON.stringify(extra)); } };
@@ -239,6 +240,41 @@ console.log('دومينو ٢ ضد ٢');
   const rr = st ? dominoes.apply(st, { t: 'pass' }, st.turn) : { error: 'blocked' };
   ok('القفلة بتتحسم لأخف إيد', !rr.error && rr.state.result && rr.state.result.winner === 0, rr.error || JSON.stringify(rr.state.result));
   ok('نقاط القفلة = مجموع نقاط الفريق التاني', !rr.error && rr.state.result.points === 22, rr.error ? 0 : rr.state.result.points);
+}
+
+console.log('شطرنج');
+{
+  const s = chess.init();
+  ok('البداية ٥ دقايق لكل واحد', s.clocks[0] === 300000 && s.clocks[1] === 300000, s.clocks);
+  const bad = chess.apply(s, { t: 'move', from: 'e2', to: 'e5' }, 0);
+  ok('حركة غلط تترفض', !!bad.error, bad.error);
+  const wrongTurn = chess.apply(s, { t: 'move', from: 'e7', to: 'e5' }, 1);
+  ok('الأسود مينفعش يبدأ', !!wrongTurn.error, wrongTurn.error);
+  const r = chess.apply(s, { t: 'move', from: 'e2', to: 'e4' }, 0);
+  ok('e2e4 قانونية', !r.error && r.state.last.san === 'e4', r.error || r.state.last.san);
+  ok('الساعة بتتخصم من صاحب الحركة', !r.error && r.state.clocks[0] <= 300000 && r.state.clocks[1] === 300000, r.error ? 0 : r.state.clocks);
+  // كش مات في حركتين (fool's mate)
+  let st = chess.init();
+  st = chess.apply(st, { t: 'move', from: 'f2', to: 'f3' }, 0).state;
+  st = chess.apply(st, { t: 'move', from: 'e7', to: 'e5' }, 1).state;
+  st = chess.apply(st, { t: 'move', from: 'g2', to: 'g4' }, 0).state;
+  const mate = chess.apply(st, { t: 'move', from: 'd8', to: 'h4' }, 1);
+  ok('كش مات بيتحسب صح', !mate.error && mate.state.result && mate.state.result.winner === 1, mate.error || JSON.stringify(mate.state.result));
+  ok('الفايز بياخد نقطة', !mate.error && mate.state.score[1] === 1, mate.error ? 0 : mate.state.score);
+  const afterMate = chess.apply(mate.state, { t: 'move', from: 'a2', to: 'a3' }, 0);
+  ok('مفيش لعب بعد الماتش', !!afterMate.error, afterMate.error);
+  // التبييت
+  const castleFen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+  const castle = chess.apply({ fen: castleFen, clocks: [300000, 300000], lastAt: Date.now(), score: [0, 0], round: 1 }, { t: 'move', from: 'e1', to: 'g1' }, 0);
+  ok('التبييت مسموح', !castle.error && /O-O/.test(castle.state.last.san), castle.error || (castle.state && castle.state.last.san));
+  // الترقية
+  const promoFen = '8/P6k/8/8/8/8/6K1/8 w - - 0 1';
+  const promo = chess.apply({ fen: promoFen, clocks: [300000, 300000], lastAt: Date.now(), score: [0, 0], round: 1 }, { t: 'move', from: 'a7', to: 'a8', promotion: 'n' }, 0);
+  ok('الترقية لقطعة مختارة', !promo.error && /N/.test(promo.state.last.san), promo.error || (promo.state && promo.state.last.san));
+  // الوقت بيخلص
+  const flagState = { fen: chess.init().fen, clocks: [1200, 300000], lastAt: Date.now() - 5000, score: [0, 0], round: 1 };
+  const flag = chess.apply(flagState, { t: 'move', from: 'e2', to: 'e4' }, 0);
+  ok('لو الوقت خلص الخصم بيكسب', !flag.error && flag.state.result && flag.state.result.winner === 1, flag.error || JSON.stringify(flag.state.result));
 }
 
 console.log('\nالنتيجة: ' + pass + ' نجح، ' + fail + ' فشل');

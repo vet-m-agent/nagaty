@@ -6,12 +6,14 @@ import dominoes from './games/dominoes.js';
 import xo from './xo.js';
 import snakes, { LADDERS, SNAKES, GOAL } from './snakes.js';
 import ludo, { DONE } from './ludo.js';
+import { Chess } from '../vendor/chess.js';
 import { ludoBoard } from './ludoboard.js';
 import tawla, { legalMoves as twMoves } from './tawla.js';
+import chess from './games/chess.js';
 import { tawlaBoard } from './tawlaboard.js';
 
-const RULES = { dominoes, xo, snakes, ludo, tawla };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر' };
+const RULES = { dominoes, xo, snakes, ludo, tawla, chess };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -271,6 +273,7 @@ export function roomView(deps) {
     else if (room.gameId === 'snakes') paintSnakes(st, seat, myTurn);
     else if (room.gameId === 'ludo') paintLudo(st, seat, myTurn);
     else if (room.gameId === 'tawla') paintTawla(st, seat, myTurn);
+    else if (room.gameId === 'chess') paintChess(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -335,6 +338,61 @@ export function roomView(deps) {
       }
     }
     note.textContent = 'في البيت ' + st.tokens[seat].filter((p) => p === -1).length + ' · خلّصت ' + st.tokens[seat].filter((p) => p === DONE).length;
+  }
+
+  /* ---------- شطرنج ---------- */
+  const CH_GLYPH = { wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔', bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚' };
+  const CH_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  function fmtClock(ms) {
+    const t = Math.max(0, Math.round((ms || 0) / 1000));
+    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  }
+  function paintChess(st, seat, myTurn) {
+    area.replaceChildren();
+    const c = new Chess(st.fen);
+    const mySide = seat === 0 ? 'w' : 'b';
+    let sel = paintChess._sel || null;
+    if (sel) { const ok = c.moves({ square: sel, verbose: true }); if (!ok.length) { sel = null; paintChess._sel = null; } }
+    const targets = sel ? c.moves({ square: sel, verbose: true }) : [];
+    const board = h('div', { class: 'ch-board' });
+    let rows = c.board();
+    if (mySide === 'b') rows = rows.slice().reverse().map((r) => r.slice().reverse());
+    rows.forEach((row, r) => row.forEach((cell, i) => {
+      const sq = CH_FILES[i] + (8 - r);
+      const cls = 'ch-sq ' + ((r + i) % 2 === 1 ? 'dark' : 'light')
+        + (st.last && (st.last.from === sq || st.last.to === sq) ? ' last' : '')
+        + (sel === sq ? ' sel' : '')
+        + (targets.some((t) => t.to === sq) ? ' target' : '');
+      const b = h('button', { class: cls, onclick: () => {
+        if (!myTurn || st.result) return;
+        if (sel && targets.some((t) => t.to === sq)) {
+          const promo = targets.some((t) => t.to === sq && t.promotion);
+          paintChess._sel = null;
+          if (promo) {
+            acts.replaceChildren();
+            for (const pc of ['q', 'r', 'b', 'n']) {
+              acts.appendChild(h('button', { class: 'btn sm', text: { q: '♕ وزير', r: '♖ رخ', b: '♗ فيل', n: '♘ حصان' }[pc], onclick: () => doAct({ t: 'move', from: sel, to: sq, promotion: pc }) }));
+            }
+            return;
+          }
+          doAct({ t: 'move', from: sel, to: sq });
+          return;
+        }
+        if (cell && cell.color === mySide) { paintChess._sel = paintChess._sel === sq ? null : sq; paint(); return; }
+        paintChess._sel = null; paint();
+      } });
+      if (cell) b.appendChild(h('span', { class: 'ch-pc ' + cell.color, text: CH_GLYPH[cell.color + cell.type] || '' }));
+      board.appendChild(b);
+    }));
+    area.appendChild(board);
+    const cl = st.clocks || [0, 0];
+    area.appendChild(h('div', { class: 'sn-info', text: 'ساعتك ' + fmtClock(cl[seat]) + ' · ساعة الخصم ' + fmtClock(cl[1 - seat]) }));
+    if (st.last && st.last.san) area.appendChild(h('div', { class: 'sn-info', text: 'آخر حركة: ' + st.last.san }));
+    if (c.inCheck() && !st.result) area.appendChild(h('div', { class: 'sn-info', text: 'كش!' }));
+    if (st.result) {
+      area.appendChild(h('button', { class: 'btn wide', text: 'ماتش جديد', onclick: () => doAct({ t: 'rematch' }) }));
+    }
+    note.textContent = 'أنت ' + (seat === 0 ? 'الأبيض' : 'الأسود') + ' · النتيجة ' + (st.score ? st.score[0] + ' : ' + st.score[1] : '0 : 0');
   }
 
   /* ---------- طاولة الزهر ---------- */

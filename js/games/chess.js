@@ -14,21 +14,32 @@ export default {
   icon: '♟️',
   ready: true,
   players: 2,
+  maxPlayers: 2,
+  CLOCK: 5 * 60 * 1000,
 
   init() {
-    return { fen: new Chess().fen(), last: null, result: null, round: 1, score: [0, 0] };
+    return { fen: new Chess().fen(), last: null, result: null, round: 1, score: [0, 0], clocks: [this.CLOCK, this.CLOCK], lastAt: Date.now() };
   },
 
   apply(s, action, seat) {
     if (action && action.t === 'rematch') {
       if (!s.result) return { error: 'الماتش لسه شغال' };
-      return { state: { fen: new Chess().fen(), last: null, result: null, round: s.round + 1, score: s.score.slice() } };
+      return { state: { fen: new Chess().fen(), last: null, result: null, round: s.round + 1, score: s.score.slice(), clocks: [this.CLOCK, this.CLOCK], lastAt: Date.now() } };
     }
     if (s.result) return { error: 'الماتش خلص' };
     const c = game(s.fen);
     const side = seat === 0 ? 'w' : 'b';
     if (c.turn() !== side) return { error: 'دور الخصم' };
     if (!action || action.t !== 'move') return { error: 'حركة غير صحيحة' };
+    const now = Date.now();
+    const clocks = (s.clocks || [this.CLOCK, this.CLOCK]).slice();
+    const spent = Math.max(0, now - (s.lastAt || now));
+    clocks[seat] = Math.max(0, clocks[seat] - spent);
+    if (clocks[seat] <= 0) {
+      const score = s.score.slice();
+      score[1 - seat] += 1;
+      return { state: Object.assign({}, s, { clocks, result: { winner: 1 - seat, why: 'الوقت خلص' }, score }) };
+    }
     let mv;
     try {
       mv = c.move({ from: action.from, to: action.to, promotion: action.promotion || 'q' });
@@ -48,7 +59,7 @@ export default {
       else if (c.isInsufficientMaterial()) result = { draw: true, why: 'تعادل لعدم كفاية القطع' };
       else if (c.isDraw()) result = { draw: true, why: 'تعادل' };
     }
-    return { state: { fen: c.fen(), last: { from: mv.from, to: mv.to, san: mv.san }, result, round: s.round, score } };
+    return { state: { fen: c.fen(), last: { from: mv.from, to: mv.to, san: mv.san }, result, round: s.round, score, clocks, lastAt: now } };
   },
 
   status(s, seats) {
