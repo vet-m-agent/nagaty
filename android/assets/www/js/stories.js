@@ -154,7 +154,7 @@ export function storiesBar(opts) {
       else pickAndPost(opts);
     }
   },
-    h('div', { class: 'st-ring' + (mine.length ? (mineNew ? ' new' : ' seen') : ' empty') },
+    h('div', { class: 'st-ring' + (mine.length ? (mineNew ? ' new' : ' seen') : ' bare') },
       avatar(me.name, '', me.photo),
       plus),
     h('div', { class: 'st-nm', text: 'ستوريك' }));
