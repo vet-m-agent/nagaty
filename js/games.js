@@ -6,6 +6,17 @@ import ludo from './games/ludo.js';
 import chess from './games/chess.js';
 
 export const GAMES = [xo, dominoes, snakes, ludo, chess];
+
+// أيقونات كروت الألعاب: SVG جوه التطبيق (مش إيموجي الخط)
+const sv = (d) => '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+export const GAME_ICON = {
+  xo: sv('<circle cx="8" cy="12" r="4.2"/><path d="M14.4 8.2l5.4 7.6M19.8 8.2l-5.4 7.6"/>'),
+  dominoes: sv('<rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6"/><path d="M6.5 12h11"/><circle cx="9.8" cy="7.3" r=".9" fill="currentColor"/><circle cx="14.2" cy="7.3" r=".9" fill="currentColor"/><circle cx="12" cy="16.6" r=".9" fill="currentColor"/>'),
+  snakes: sv('<path d="M6.5 21V5M11.5 21V5M6.5 9.5h5M6.5 14h5M6.5 18.5h5"/><path d="M16 4c2.6 0 2.6 3.2 0 3.2s-2.6 3.2 0 3.2 2.6 3.2 0 3.2"/><circle cx="16" cy="18.6" r="1.7"/>'),
+  ludo: sv('<rect x="3" y="3" width="18" height="18" rx="3.4"/><path d="M12 3v18M3 12h18"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16.5" cy="16.5" r="1.5" fill="currentColor"/>'),
+  chess: sv('<circle cx="12" cy="6.6" r="2.7"/><path d="M9.4 11.4h5.2l-1 5.2h-3.2z"/><path d="M6.8 20.4h10.4"/><path d="M9.4 16.6h5.2"/>')
+};
+
 export const gameById = (id) => GAMES.find((g) => g.id === id);
 
 // seat 0 = اللي بعت الدعوة (هو اللي بيحسب الحالة)، seat 1 = اللي قبل

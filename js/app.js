@@ -3,7 +3,7 @@ import { h, ICON, avatar, toast, sheet, copyText, fmtWhen, fmtDur, FIRE, FIRE_SC
 import * as DB from './store.js';
 import * as FB from './fb.js';
 import { Rtc } from './rtc.js';
-import { GAMES, gameById, GameHost } from './games.js';
+import { GAMES, GAME_ICON, gameById, GameHost } from './games.js';
 import { ChatScreen } from './chat.js';
 import { callView } from './call.js';
 import { gameView } from './gamesview.js';
@@ -214,6 +214,13 @@ function renderShell() {
   // كلاس للتبويب الحالي (بيتحكم في مكان العلامة في التبويبات اللي محتواها في النص)
   document.body.classList.remove('tab-chats', 'tab-lama', 'tab-calls', 'tab-play');
   document.body.classList.add('tab-' + route.tab);
+  // العلامة الخلفية تظهر بس على الشاشات الفاضية، مش ورا محتوى
+  const groups = DB.chatList().filter((c) => c.isGroup);
+  const hasContent = route.tab === 'play' ? true
+    : route.tab === 'lama' ? groups.length > 0
+    : route.tab === 'calls' ? DB.callList().length > 0
+    : DB.chatList().length > 0;
+  document.body.classList.toggle('has-content', hasContent);
   const parts = [header(), h('div', { class: 'content' }, tabContent()), nav()];
   if (route.tab === 'chats') parts.push(h('button', { class: 'fab', html: ICON.plus, onclick: newChatSheet }));
   shell.replaceChildren(...parts);
@@ -485,7 +492,7 @@ function playTab() {
   const grid = h('div', { class: 'tiles' });
   for (const g of GAMES) {
     grid.appendChild(h('button', { class: 'tile', onclick: () => pickOpponent(g.id) },
-      h('span', { class: 'em', text: g.icon || '🎮' }), h('span', { text: g.title })));
+      h('span', { class: 'em', html: GAME_ICON[g.id] || '' }), h('span', { text: g.title })));
   }
   box.appendChild(grid);
   if (gameHost && gameHost.cur) {
@@ -997,7 +1004,7 @@ function pickGame(peer) {
   const grid = h('div', { class: 'tiles' });
   for (const g of GAMES) {
     grid.appendChild(h('button', { class: 'tile', onclick: () => { s.remove(); startGame(g.id, peer); } },
-      h('span', { class: 'em', text: g.icon || '🎮' }), h('span', { text: g.title })));
+      h('span', { class: 'em', html: GAME_ICON[g.id] || '' }), h('span', { text: g.title })));
   }
   s.querySelector('.sheet').appendChild(grid);
   app.appendChild(s);

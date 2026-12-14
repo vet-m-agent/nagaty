@@ -671,3 +671,8 @@ body[data-theme="fire"] .msg.in{background:rgba(72,26,20,.88);border-color:rgba(
 .rchat-ttl{font-size:11px;color:var(--muted);padding:8px 12px 0;font-weight:700}
 .roomview .rhand{margin-top:0}
 .roomview .ract{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+/* العلامة الخلفية: بس على الشاشات الفاضية */
+body.has-content .brandwm{display:none}
+/* أيقونات كروت الألعاب SVG */
+.tile .em{display:grid;place-items:center;color:var(--gold);line-height:0}
+.tile .em svg{width:30px;height:30px}
