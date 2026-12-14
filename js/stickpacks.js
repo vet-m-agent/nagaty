@@ -172,8 +172,14 @@ async function drawStarter(phrase) {
   const baseY = S / 2 + 34 - ((lines.length - 1) * lh) / 2;
   lines.forEach((ln, i) => g.fillText(ln, S / 2, baseY + i * lh));
 
-  const url = cv.toDataURL('image/jpeg', 0.86);
-  return { b64: url.slice(url.indexOf(',') + 1), mime: 'image/jpeg', w: S, h: S, aud: null };
+  // webp بيحفظ الشفافية فالزوايا تبان مدوّرة، ولو المتصفح مش بيدعمه نرجع لـpng
+  let url = cv.toDataURL('image/webp', 0.9);
+  let mime = 'image/webp';
+  if (url.indexOf('data:image/webp') !== 0) {
+    url = cv.toDataURL('image/png');
+    mime = 'image/png';
+  }
+  return { b64: url.slice(url.indexOf(',') + 1), mime, w: S, h: S, aud: null };
 }
 
 export async function ensureStarter(uid) {
@@ -345,8 +351,13 @@ export function recordShort() {
 export async function saveStickerSheet(uid, stk, wantSound) {
   const list = await loadPacks(uid);
   if (!list.length) await ensureStarter(uid);
-  const all = await loadPacks(uid, true);
-  let packId = (all[0] && all[0].id) || null;
+  let all = await loadPacks(uid, true);
+  let mine = all.find((p) => !p.starter);
+  if (!mine) {
+    // أول استيكر من عند المستخدم: باك باسمه هو، مش باك البداية
+    try { await createPack(uid, MY_PACK, false); all = await loadPacks(uid, true); mine = all.find((p) => !p.starter); } catch (e) {}
+  }
+  let packId = ((mine || all[0] || {}).id) || null;
   let aud = stk.aud || null;
   const sndRow = h('div', { class: 'snd-row' });
   const chips = h('div', { class: 'stkpacks' });
@@ -422,6 +433,7 @@ export async function saveStickerSheet(uid, stk, wantSound) {
       wrap.remove();
       refreshPanels();
     } catch (e) {
+      console.warn('save-fail', e && (e.code || e.message));
       toast('مش قادر أحفظ — جرّب تاني');
       saveBtn.disabled = false;
       saveBtn.textContent = 'احفظ الاستيكر';
@@ -559,25 +571,30 @@ export async function importPackFile(uid, file) {
   const packName = (manifest && (manifest.name || manifest.packName || manifest.title)) ||
     (name.replace(/\.(wastickers|zip)$/i, '') || 'باك مستورد');
 
-  const pid = await createPack(uid, String(packName).slice(0, 40), false);
-  let done = 0, skipped = 0;
+  const made = [];
+  let skipped = 0;
   for (const f of order) {
     try {
       const bytes = await inflateEntry(f);
       const blob = new Blob([bytes], { type: mimeOfName(f.name) });
       const stk = await blobToSticker(blob);
       if (!stk) { skipped++; continue; }
-      await addSticker(uid, pid, stk);
-      done++;
+      made.push({ img: stk.b64, mime: stk.mime, w: stk.w, h: stk.h, aud: null });
     } catch (e) {
       skipped++;
+      console.warn('import-skip', f.name, e && e.message);
     }
   }
-  await loadPacks(uid, true);
-  if (!done) {
+  if (!made.length) {
     toast('مفيش صورة اتقرأت في الباك ده');
     return { kind: 'pack', name: packName, count: 0, skipped };
   }
+  const pid = await createPack(uid, String(packName).slice(0, 40), false);
+  let done = 0;
+  for (const stk of made) {
+    try { await addSticker(uid, pid, stk); done++; } catch (e) { skipped++; console.warn('import-write', e && (e.code || e.message)); }
+  }
+  await loadPacks(uid, true);
   toast('اتعمل باك «' + String(packName).slice(0, 24) + '» — ' + done + ' استيكر' + (skipped ? '، ' + skipped + ' اتخطّى' : ''));
   return { kind: 'pack', name: packName, count: done, skipped, packId: pid };
 }
