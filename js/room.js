@@ -81,7 +81,7 @@ async function dealIfReady(code, uid) {
     if ((v.seats || []).length < need || v.state) return;
     if (v.seats[0] !== uid) return;
     const rules = RULES[v.gameId] || dominoes;
-    const st = rules.init();
+    const st = rules.init({ players: need });
     tx.update(ref, { state: packState(v.gameId, st), version: (v.version || 0) + 1, updatedAt: Date.now() });
   });
 }

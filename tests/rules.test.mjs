@@ -221,5 +221,25 @@ console.log('طاولة الزهر');
   ok('المضاعفة بتضاعف الكوب', !dbl.error && dbl.state.cube === 2, dbl.error);
 }
 
+console.log('دومينو ٢ ضد ٢');
+{
+  const s = dominoes.init({ players: 4 });
+  ok('٤ إيدين والمخزن فاضي (البداية على البورد)', s.hands.length === 4 && s.hands.reduce((n, h) => n + h.length, 0) === 27 && s.stock.length === 0 && s.board.length === 1, s.hands.map((h) => h.length));
+  ok('عدد اللاعبين ٤', s.n === 4, s.n);
+  const seat = s.turn;
+  const tile = s.hands[seat].find((t) => t.a === s.board[0].a || t.b === s.board[0].a || t.a === s.board[s.board.length - 1].b || t.b === s.board[s.board.length - 1].b);
+  const r = dominoes.apply(s, { t: 'play', tile, end: 'right' }, seat);
+  ok('الدور بيلف ٠→١→٢→٣', !r.error && r.state.turn === (seat + 1) % 4, r.error || r.state.turn);
+  const notYourTurn = dominoes.apply(r.state, { t: 'play', tile, end: 'right' }, (seat + 2) % 4);
+  ok('مينفعش تلعب مش في دورك', !!notYourTurn.error, notYourTurn.error);
+  const block = Object.assign({}, dominoes.init({ players: 4 }), { stock: [], board: [{ a: 0, b: 0 }], passed: [false, false, false, false], turn: 0 });
+  block.hands = [[{ a: 1, b: 1 }], [{ a: 6, b: 6 }], [{ a: 2, b: 2 }], [{ a: 5, b: 5 }]];
+  let st = block;
+  for (let i = 0; i < 3; i++) { const rr = dominoes.apply(st, { t: 'pass' }, st.turn); if (rr.error) { st = null; break; } st = rr.state; }
+  const rr = st ? dominoes.apply(st, { t: 'pass' }, st.turn) : { error: 'blocked' };
+  ok('القفلة بتتحسم لأخف إيد', !rr.error && rr.state.result && rr.state.result.winner === 0, rr.error || JSON.stringify(rr.state.result));
+  ok('نقاط القفلة = مجموع نقاط الفريق التاني', !rr.error && rr.state.result.points === 22, rr.error ? 0 : rr.state.result.points);
+}
+
 console.log('\nالنتيجة: ' + pass + ' نجح، ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);

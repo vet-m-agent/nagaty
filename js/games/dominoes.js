@@ -15,13 +15,18 @@ function shuffle(arr) {
 const pips = (t) => t.a + t.b;
 const isDouble = (t) => t.a === t.b;
 
-function deal() {
+const teamOf = (seat, n) => (n === 4 ? seat % 2 : seat);
+
+function deal(n) {
+  const count = n === 4 ? 4 : 2;
   const deck = shuffle(makeSet());
-  const hands = [deck.slice(0, 7), deck.slice(7, 14)];
-  const stock = deck.slice(14);
+  const per = 7;
+  const hands = [];
+  for (let i = 0; i < count; i++) hands.push(deck.slice(i * per, (i + 1) * per));
+  const stock = deck.slice(count * per);
   let starter = 0;
   let best = -1;
-  for (let seat = 0; seat < 2; seat++) {
+  for (let seat = 0; seat < count; seat++) {
     for (const t of hands[seat]) {
       const rank = isDouble(t) ? 100 + pips(t) : pips(t);
       if (rank > best) { best = rank; starter = seat; }
@@ -34,7 +39,8 @@ function deal() {
   }, { t: hands[starter][0], r: -1 }).t;
   const board = [firstTile];
   hands[starter] = hands[starter].filter((t) => t !== firstTile);
-  return { board, hands, stock, turn: 1 - starter, passed: [false, false], result: null, score: [0, 0], round: 1 };
+  const passed = new Array(count).fill(false);
+  return { board, hands, stock, turn: (starter + 1) % count, passed, result: null, score: [0, 0], round: 1, n: count };
 }
 
 function canPlay(state, tile) {
@@ -49,11 +55,14 @@ function endsOf(state) {
 
 function handPips(hand) { return hand.reduce((s, t) => s + pips(t), 0); }
 
-function finish(state, winner) {
-  const loser = 1 - winner;
+function finish(state, winner, reason) {
+  const n = state.n || 2;
+  const wt = teamOf(winner, n);
+  let pts = 0;
+  for (let i = 0; i < n; i++) if (teamOf(i, n) !== wt) pts += handPips(state.hands[i]);
   const score = state.score.slice();
-  score[winner] += handPips(state.hands[loser]);
-  return Object.assign({}, state, { result: { winner }, score });
+  score[wt] += pts;
+  return Object.assign({}, state, { result: { winner, team: wt, points: pts, reason: reason || 'out' }, score });
 }
 
 export default {
@@ -62,15 +71,16 @@ export default {
   icon: '🁫',
   ready: true,
   players: 2,
+  maxPlayers: 4,
 
-  init() {
-    return deal();
+  init(opts) {
+    return deal((opts && opts.players) || 2);
   },
 
   apply(s, action, seat) {
     if (action && action.t === 'rematch') {
       if (!s.result) return { error: 'الجولة لسه شغالة' };
-      const fresh = deal();
+      const fresh = deal(s.n || 2);
       return { state: Object.assign(fresh, { score: s.score.slice(), round: s.round + 1, turn: 0 }) };
     }
     if (s.result) return { error: 'الجولة خلصت' };
@@ -101,9 +111,10 @@ export default {
         const v = tile.a === right ? tile.b : tile.a;
         board.push({ a: right, b: v });
       }
-      const hands = [s.hands[0].slice(), s.hands[1].slice()];
+      const hands = s.hands.map((x) => x.slice());
       hands[seat].splice(idx, 1);
-      const next = Object.assign({}, s, { board, hands, passed: [false, false], turn: 1 - seat });
+      const n = s.n || 2;
+      const next = Object.assign({}, s, { board, hands, passed: new Array(n).fill(false), turn: (seat + 1) % n });
       if (hands[seat].length === 0) return { state: finish(next, seat) };
       return { state: next };
     }
@@ -112,9 +123,9 @@ export default {
       if (!s.stock.length) return { error: 'المخزن فاضي' };
       const stock = s.stock.slice();
       const tile = stock.shift();
-      const hands = [s.hands[0].slice(), s.hands[1].slice()];
+      const hands = s.hands.map((x) => x.slice());
       hands[seat].push(tile);
-      const next = Object.assign({}, s, { stock, hands, passed: [false, false] });
+      const next = Object.assign({}, s, { stock, hands, passed: new Array(s.n || 2).fill(false) });
       // لو الحجر اللي سحبه مش متطابق، يقدر يسحب تاني
       return { state: next };
     }
@@ -123,14 +134,17 @@ export default {
       const playable = s.hands[seat].some((t) => canPlay(s, t));
       if (playable) return { error: 'عندك حجر ينفع' };
       if (s.stock.length) return { error: 'لسه في المخزن، اسحب الأول' };
+      const n = s.n || 2;
       const passed = s.passed.slice();
       passed[seat] = true;
-      const next = Object.assign({}, s, { passed, turn: 1 - seat });
-      if (next.passed[0] && next.passed[1]) {
-        const p0 = handPips(s.hands[0]);
-        const p1 = handPips(s.hands[1]);
-        if (p0 === p1) return { state: Object.assign(next, { result: { draw: true } }) };
-        return { state: finish(next, p0 < p1 ? 0 : 1) };
+      const next = Object.assign({}, s, { passed, turn: (seat + 1) % n });
+      if (passed.every((x) => x)) {
+        const pipsPer = s.hands.map(handPips);
+        const low = Math.min(...pipsPer);
+        const lows = pipsPer.map((v, i) => (v === low ? i : -1)).filter((i) => i >= 0);
+        if (n === 4 && lows.length > 1 && new Set(lows.map((i) => teamOf(i, n))).size === 1) return { state: finish(next, lows[0], 'block') };
+        if (lows.length !== 1) return { state: Object.assign(next, { result: { draw: true, reason: 'block' } }) };
+        return { state: finish(next, lows[0], 'block') };
       }
       return { state: next };
     }
