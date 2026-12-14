@@ -907,3 +907,28 @@ body.has-content .brandwm{display:none}
 }
 .rg-timer.warn .rg-tsec{background:linear-gradient(180deg,#F6A08F,#D9534F);color:#2A0A06;animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+/* ترابيزة الدومينو: جوخ أخضر بإطار خشب */
+.dm-table{
+  position:relative;border-radius:28px;padding:14px 10px 10px;
+  background:radial-gradient(120% 90% at 50% 0%, #2f9e57 0%, #1f7d43 45%, #145c30 100%);
+  border:12px solid #6b3f1e;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.08), inset 0 12px 30px rgba(0,0,0,.35), 0 14px 30px rgba(0,0,0,.45);
+  overflow:hidden;
+}
+.dm-seats{display:flex;justify-content:space-between;gap:6px;margin-bottom:6px;position:relative;z-index:2}
+.dm-seat{display:flex;flex-direction:column;align-items:center;position:relative;min-width:64px}
+.dm-av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#2A1206;background:radial-gradient(circle at 35% 30%,#FFE7A8,#E0AA39);border:2px solid rgba(255,255,255,.7);box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.dm-seat.team .dm-av{background:radial-gradient(circle at 35% 30%,#BFF3D3,#4FBF7C)}
+.dm-badge{position:absolute;top:-4px;inset-inline-end:6px;min-width:20px;height:20px;border-radius:10px;background:#FFF3D8;color:#2A1206;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.dm-nm{font-size:10px;color:#EAF7EE;margin-top:2px;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-table .rboard{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 8px;min-height:96px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;position:relative;z-index:2}
+.dm-table .rboard .dm-t.hz{width:70px;height:52px}
+.dm-table .rhand{display:flex;gap:5px;justify-content:center;overflow-x:auto;padding:10px 4px 4px;background:linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.28));border-radius:14px;margin-top:8px;position:relative;z-index:2}
+.dm-table .rhand .dm-t{width:48px;height:80px}
+.dm-hud{display:flex;gap:6px;justify-content:center;margin-top:6px;position:relative;z-index:2}
+.dm-chip{background:rgba(0,0,0,.35);color:#EAF7EE;border-radius:999px;padding:2px 10px;font-size:10px}
+.dm-chip.gold{background:linear-gradient(180deg,#F9DC8A,#E0AA39);color:#2A1206;font-weight:800}
+.dm-timer{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;margin:0}
+.dm-timer .rg-tsec{font-size:16px;padding:2px 12px;border-radius:12px}
+.roomview .rg-acts{justify-content:flex-end;gap:8px;background:transparent;border:0;padding:0}
+.roomview .rg-acts .rg-btn{width:auto;padding:8px 14px;border-radius:999px;font-size:12px}
