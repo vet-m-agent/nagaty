@@ -50,9 +50,9 @@ export function byOwner() {
   return map;
 }
 
-export function start(uid) {
-  stop();
-  me.uid = uid;
+let tries = 0;
+
+function openListener(uid) {
   // بنسأل عن اللي لسه فاضل له دقيقتين على الأقل، عشان مفيش مستند منتهي يرجع ويكسر الاستعلام
   const now = Date.now() + 120000;
   const q = FB.query(
@@ -61,9 +61,22 @@ export function start(uid) {
     FB.where('expiresAt', '>', now)
   );
   unsub = FB.onSnapshot(q, (snap) => {
+    tries = 0;
     items = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
     onChange();
-  }, (e) => { console.error('stories', e && e.code); });
+  }, (e) => {
+    console.error('stories', e && e.code);
+    if (unsub) { try { unsub(); } catch (x) {} unsub = null; }
+    tries++;
+    if (tries <= 6) setTimeout(() => { if (!unsub && me.uid === uid) openListener(uid); }, 4000);
+  });
+}
+
+export function start(uid) {
+  stop();
+  me.uid = uid;
+  tries = 0;
+  openListener(uid);
   cleanupMine(uid);
   tick = setInterval(() => onChange(), 60000);
 }
