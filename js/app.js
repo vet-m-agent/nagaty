@@ -290,7 +290,7 @@ function lamaTab() {
       avatar(c.name, 'grp' + (c.unread ? ' on' : '')),
       h('div', { class: 'mid' },
         h('div', { class: 'l1' },
-          h('div', { class: 'nm', text: c.name }),
+          h('div', { class: 'nm' }, h('span', { text: c.name }), h('span', { class: 'tagline-sm', text: ' · ' + n + ' أعضاء' })),
           h('div', { class: 'tm', text: last ? fmtWhen(last.at) : '' })),
         h('div', { class: 'l2' }, h('span', { text: last
           ? (last.uid === me.uid ? 'أنت: ' : (last.name ? last.name + ': ' : '')) + (last.sticker ? (stickerById(last.sticker) || {}).emoji || 'استيكر' : last.text)
