@@ -101,7 +101,7 @@ export function watchMessages(chatId, cb) {
   return onSnapshot(collection(db, 'chats', chatId, 'messages'), (snap) => {
     const list = snap.docs.map((d) => {
       const v = d.data();
-      return { mid: d.id, uid: v.uid, text: v.text || '', sticker: v.sticker || '', name: v.name || '', photo: v.photo || '', ts: (v.ts && v.ts.toMillis) ? v.ts.toMillis() : (v.at || Date.now()) };
+      return { mid: d.id, uid: v.uid, text: v.text || '', sticker: v.sticker || '', media: v.media || null, name: v.name || '', photo: v.photo || '', ts: (v.ts && v.ts.toMillis) ? v.ts.toMillis() : (v.at || Date.now()) };
     });
     list.sort((x, y) => x.ts - y.ts);
     cb(list);
@@ -263,7 +263,9 @@ export async function sendGroupMessage(gid, uid, text, extra, me) {
   await addDoc(collection(db, 'groups', gid, 'messages'),
     Object.assign({ uid, text, name: (me && me.name) || '', photo: (me && me.photo) || '', ts: serverTimestamp(), at: Date.now() }, extra || {}));
   try {
-    await updateDoc(doc(db, 'groups', gid), { lastMsg: { text, uid, at: Date.now(), sticker: (extra && extra.sticker) || '' } });
+    const md = (extra && extra.media) || null;
+    const pv = md ? (md.kind === 'audio' ? '🎤 رسالة صوتية' : '📷 صورة') : text;
+    await updateDoc(doc(db, 'groups', gid), { lastMsg: { text: pv, uid, at: Date.now(), sticker: (extra && extra.sticker) || '' } });
   } catch (e) {}
 }
 

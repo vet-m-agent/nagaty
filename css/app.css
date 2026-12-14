@@ -289,3 +289,32 @@ input,textarea{font-family:inherit;font-size:16px}
 .req-h{font-size:12px;font-weight:700;color:var(--amber);padding:10px 4px 2px}
 
 .fbmsg{font-size:12.5px;color:var(--muted);font-style:italic}
+
+/* ---------- وسائط: تسجيل صوت وصور ---------- */
+.iconbtn.micbtn{color:var(--ink)}
+.iconbtn.micbtn.rec{color:#ff6b6b}
+.recbar{flex:1;display:flex;align-items:center;gap:9px;background:var(--panel2);border-radius:22px;padding:11px 14px;color:var(--ink)}
+.recbar .dot{width:10px;height:10px;border-radius:50%;background:#ff5b5b;flex:0 0 auto;animation:recblink 1s infinite}
+.recbar .rt{font-weight:700;font-variant-numeric:tabular-nums}
+.recbar .hint{font-size:12px;color:var(--muted)}
+@keyframes recblink{0%,100%{opacity:1}50%{opacity:.2}}
+.iconbtn.cancelrec{color:#ff9a9a}
+
+.msg.audmsg{padding:6px 10px 4px;min-width:200px}
+.aud{display:flex;align-items:center;gap:9px;min-width:176px}
+.audplay{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.20);display:grid;place-items:center;flex:0 0 auto;color:inherit}
+.msg.in .audplay{background:rgba(255,255,255,.12)}
+.audplay svg{width:17px;height:17px;display:block}
+.audtrack{flex:1;height:4px;border-radius:2px;background:rgba(0,0,0,.22);overflow:hidden}
+.msg.in .audtrack{background:rgba(255,255,255,.16)}
+.audfill{height:100%;width:0;background:currentColor;opacity:.75}
+.audtime{font-size:11px;opacity:.85;font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+.msg.pic{padding:3px 3px 4px}
+.msg.pic .meta{padding:1px 7px 2px}
+.imgmsg{max-width:min(70vw,260px);max-height:320px;border-radius:9px;display:block;object-fit:cover;cursor:zoom-in;background:#12062b}
+.imgview{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:220;display:grid;place-items:center;padding:16px}
+.imgview img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.imgclose{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-end:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center}
+.retry{font-size:11.5px;margin-top:5px;color:#ffb4bd;text-decoration:underline;text-align:start}
+.msg .tick.fail{color:#ff6b6b}
