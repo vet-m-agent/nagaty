@@ -206,6 +206,9 @@ function applyChats(list) {
 /* ================= الهيكل ================= */
 function renderShell() {
   if (!shell) return;
+  // كلاس للتبويب الحالي (بيتحكم في مكان العلامة في التبويبات اللي محتواها في النص)
+  document.body.classList.remove('tab-chats', 'tab-lama', 'tab-calls', 'tab-play');
+  document.body.classList.add('tab-' + route.tab);
   const parts = [header(), h('div', { class: 'content' }, tabContent()), nav()];
   if (route.tab === 'chats') parts.push(h('button', { class: 'fab', html: ICON.plus, onclick: newChatSheet }));
   shell.replaceChildren(...parts);
@@ -262,9 +265,8 @@ function inviteBanner() {
 
 const WM = '<svg viewBox="0 0 260 56" aria-hidden="true"><text x="130" y="40" text-anchor="middle" font-size="40" font-weight="800" letter-spacing="0.4" fill="currentColor">7amlagaa</text></svg>';
 function emptyState(txt) {
-  return h('div', { class: 'empty' },
-    h('div', { class: 'wm', html: WM }),
-    h('div', { class: 'empty-txt', text: txt }));
+  // العلامة القديمة اتشالت من هنا — فيه علامة حيّة واحدة بس ورا الشاشة
+  return h('div', { class: 'empty' }, h('div', { class: 'empty-txt', text: txt }));
 }
 
 // شاشة اللمة: الرئيسية (مكان الجروبات لما تتبنى)
