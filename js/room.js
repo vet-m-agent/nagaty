@@ -14,10 +14,12 @@ import tarneeb from './tarneeb.js';
 import { tarneebBoard } from './tarneebboard.js';
 import autobus from './autobus.js';
 import { autobusBoard } from './autobusboard.js';
+import jasees from './jasees.js';
+import { jaseesBoard } from './jaseesboard.js';
 import { tawlaBoard } from './tawlaboard.js';
 
-const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb, autobus };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب', autobus: 'أتوبيس كومبليت' };
+const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb, autobus, jasees };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب', autobus: 'أتوبيس كومبليت', jasees: 'الجاسوس' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -274,7 +276,7 @@ export function roomView(deps) {
     const turnSeat = room.gameId === 'chess' ? chessSide : st.turn;
     const myTurn = !st.result && turnSeat === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
-    const endTxt = room.gameId === 'autobus'
+    const endTxt = room.gameId === 'jasees' ? (st.result ? (st.result.tie ? 'تعادل' : (st.result.winner === 'crew' ? 'اللاعبين كسبوا' : 'الجاسوس كسب')) : (st.phase === 'vote' ? 'تصويت · جولة ' + st.round : 'نقاش · جولة ' + st.round)) : room.gameId === 'autobus'
       ? (st.result ? (st.result.tie ? 'تعادل' : nm(st.result.winner) + ' كسب') : ('جولة ' + st.round + ' · حرف ' + st.letter))
       : st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
 
@@ -297,6 +299,7 @@ export function roomView(deps) {
     else if (room.gameId === 'chess') paintChess(st, seat, myTurn);
     else if (room.gameId === 'tarneeb') paintTarneeb(st, seat, myTurn);
     else if (room.gameId === 'autobus') paintAutobus(st, seat, myTurn);
+    else if (room.gameId === 'jasees') paintJasees(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -361,6 +364,15 @@ export function roomView(deps) {
       }
     }
     note.textContent = 'في البيت ' + st.tokens[seat].filter((p) => p === -1).length + ' · خلّصت ' + st.tokens[seat].filter((p) => p === DONE).length;
+  }
+
+  /* ---------- الجاسوس ---------- */
+  function paintJasees(st, seat, myTurn) {
+    area.replaceChildren();
+    const nm = (room.seats || []).map((u, i) => (room.names || {})[u] || ('لاعب ' + (i + 1)));
+    const view = jasees.view(st, seat);
+    area.appendChild(jaseesBoard(st, seat, nm, (a) => doAct(a), view));
+    note.textContent = '٣ جولات · الجاسوس واحد منكم';
   }
 
   /* ---------- أتوبيس كومبليت ---------- */

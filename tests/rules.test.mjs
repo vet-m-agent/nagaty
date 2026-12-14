@@ -7,6 +7,7 @@ import tawla, { CHECKERS, legalMoves, allHome } from '../js/tawla.js';
 import chess from '../js/games/chess.js';
 import tarneeb from '../js/tarneeb.js';
 import autobus, { CATS as ABCATS, PTS as ABPTS, ROUNDS as ABROUNDS } from '../js/autobus.js';
+import jasees, { JROUNDS } from '../js/jasees.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✔', name); } else { fail++; console.log('  ✘', name, extra === undefined ? '' : JSON.stringify(extra)); } };
@@ -351,6 +352,39 @@ console.log('أتوبيس كومبليت');
   ok('الحروف مختلفة في كل جولة', new Set(g.used).size === g.used.length, g.used);
   const nextAfterEnd = autobus.apply(g, { t: 'next' }, 0);
   ok('مفيش جولة زيادة', !!nextAfterEnd.error, nextAfterEnd.error);
+}
+
+console.log('الجاسوس');
+{
+  const s0 = jasees.init({ players: 6 });
+  ok('٦ لاعبين وجاسوس واحد', s0.n === 6 && s0.spy >= 0 && s0.spy < 6, s0.spy);
+  ok('الجاسوس مش شايف الكلمة', jasees.view(s0, s0.spy).spy === true && !jasees.view(s0, s0.spy).word, jasees.view(s0, s0.spy));
+  const crewSeat = (s0.spy + 1) % 6;
+  ok('الباقي شايفين الكلمة', jasees.view(s0, crewSeat).word === s0.word, jasees.view(s0, crewSeat));
+  const early = jasees.apply(s0, { t: 'startvote' }, 0);
+  ok('التصويت مبيبدأش قبل وقت النقاش', !!early.error, early.error);
+  const voting = Object.assign({}, s0, { phase: 'vote', votes: new Array(6).fill(null) });
+  const self = jasees.apply(voting, { t: 'vote', target: 2 }, 2);
+  ok('مينفعش تصوّت لنفسك', !!self.error, self.error);
+  let st = voting;
+  for (let i = 0; i < 6; i++) st = jasees.apply(st, { t: 'vote', target: s0.spy === i ? (i + 1) % 6 : s0.spy }, i).state;
+  ok('لو الجاسوس اتكشف اللاعبين بياخدوا الجولة', st.scores.crew === 1 && st.scores.spy === 0, st.scores);
+  ok('الجولة بتخلص بنتيجة', st.phase === 'result' && st.lastRound.caught === true, JSON.stringify(st.lastRound));
+  const again = jasees.apply(st, { t: 'vote', target: 0 }, 0);
+  ok('مفيش تصويت بعد نهاية الجولة', !!again.error, again.error);
+  st = jasees.apply(st, { t: 'next' }, 0).state;
+  ok('الجولة اللي بعدها بتبدأ نقاش', st.phase === 'discuss' && st.round === 2, st.phase + '/' + st.round);
+  let v2 = Object.assign({}, st, { phase: 'vote', votes: new Array(6).fill(null) });
+  for (let i = 0; i < 6; i++) v2 = jasees.apply(v2, { t: 'vote', target: (st.spy + 1) % 6 === i ? (i + 1) % 6 : (st.spy + 1) % 6 }, i).state;
+  ok('لو الجاسوس ما اتكشفش بيكسب الجولة', v2.scores.spy === 1, v2.scores);
+  let g = jasees.init({ players: 6 });
+  for (let r = 1; r <= JROUNDS; r++) {
+    g = Object.assign({}, g, { phase: 'vote', votes: new Array(6).fill(null) });
+    for (let i = 0; i < 6; i++) g = jasees.apply(g, { t: 'vote', target: g.spy === i ? (i + 1) % 6 : g.spy }, i).state;
+    if (r < JROUNDS) g = jasees.apply(g, { t: 'next' }, 0).state;
+  }
+  ok('بعد ٣ جولات الماتش يخلص', g.phase === 'done' && !!g.result, g.phase);
+  ok('نتيجة الماتش بتقول مين كسب', ['crew', 'spy'].indexOf(g.result.winner) >= 0 || g.result.tie, JSON.stringify(g.result));
 }
 
 console.log('\nالنتيجة: ' + pass + ' نجح، ' + fail + ' فشل');
