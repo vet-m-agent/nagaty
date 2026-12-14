@@ -1,23 +1,64 @@
 {
   "hosting": {
     "public": "public",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
     "headers": [
       {
         "source": "/sw.js",
-        "headers": [{"key": "Cache-Control", "value": "no-cache, max-age=0"}]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
+          }
+        ]
       },
       {
         "source": "/index.html",
-        "headers": [{"key": "Cache-Control", "value": "no-cache, max-age=0"}]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
+          }
+        ]
       },
       {
         "source": "/manifest.webmanifest",
-        "headers": [{"key": "Content-Type", "value": "application/manifest+json"}]
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/manifest+json"
+          }
+        ]
       },
       {
         "source": "**/*.@(js|css)",
-        "headers": [{"key": "Cache-Control", "value": "no-cache, max-age=0"}]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
+          }
+        ]
+      },
+      {
+        "source": "/dl/**",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/vnd.android.package-archive"
+          },
+          {
+            "key": "Content-Disposition",
+            "value": "attachment; filename=\"7amlagaa.apk\""
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
+          }
+        ]
       }
     ]
   }
