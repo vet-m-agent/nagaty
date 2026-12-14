@@ -200,7 +200,7 @@ input,textarea{font-family:inherit;font-size:16px}
 
 .toast{position:absolute;inset-inline:0;bottom:calc(24px + env(safe-area-inset-bottom));margin:auto;width:max-content;
   max-width:86%;background:#23343c;border:1px solid var(--line);color:var(--ink);padding:10px 16px;border-radius:99px;
-  font-size:13px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  font-size:13px;z-index:60;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 
 /* ---------- ألعاب ---------- */
 .xo-board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(84vw,340px);margin:6px auto}
