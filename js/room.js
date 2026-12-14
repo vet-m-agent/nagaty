@@ -495,21 +495,31 @@ export function roomView(deps) {
     area.replaceChildren();
     const seats = room.seats || [];
     const board = h('div', { class: 'rboard' });
-    for (const t of st.board) board.appendChild(tileEl(t, 'hz'));
+    const PER = 8;
+    for (let i = 0; i < st.board.length; i += PER) {
+      const chunk = st.board.slice(i, i + PER);
+      const rowEl = h('div', { class: 'dm-crow' + (((i / PER) % 2) ? ' rev' : '') });
+      const ordered = (((i / PER) % 2) ? chunk.slice().reverse() : chunk);
+      for (const t of ordered) rowEl.appendChild(tileEl(t, 'hz' + (t.a === t.b ? ' vert' : '')));
+      board.appendChild(rowEl);
+    }
     const oppInfo = h('div', { class: 'ropp' });
     const hand = h('div', { class: 'rhand' });
     const row = h('div', { class: 'ract' });
 
     const table = h('div', { class: 'dm-table' });
-    const seatRow = h('div', { class: 'dm-seats' });
+    const seatRow = h('div', { class: 'dm-panels' });
     st.hands.forEach((hh, i) => {
-      if (i === seat) return;
       const nm = (room.names || {})[seats[i]] || ('لاعب ' + (i + 1));
       const isTeam = (st.n || 2) === 4 && i % 2 === seat % 2;
-      seatRow.appendChild(h('div', { class: 'dm-seat' + (isTeam ? ' team' : '') },
+      const sc = (st.score || [0, 0])[i] || 0;
+      seatRow.appendChild(h('div', { class: 'dm-panel' + (i === seat ? ' me' : '') + (isTeam && i !== seat ? ' team' : '') },
         h('div', { class: 'dm-av' }, h('span', { text: String(nm).slice(0, 1) })),
-        h('div', { class: 'dm-badge', text: String((hh || []).length) }),
-        h('div', { class: 'dm-nm', text: nm })));
+        h('div', { class: 'dm-pinfo' },
+          h('div', { class: 'dm-nm', text: nm }),
+          h('div', { class: 'dm-prow' },
+            h('span', { class: 'dm-sc', text: String(sc) }),
+            h('span', { class: 'dm-tl', text: ((hh || []).length) + ' حجر' })))));
     });
     const hud = h('div', { class: 'dm-hud' },
       h('span', { class: 'dm-chip', text: 'جولة ' + (st.round || 1) }),
@@ -521,6 +531,11 @@ export function roomView(deps) {
     table.appendChild(hand);
     table.appendChild(hud);
     table.appendChild(timer);
+    const quick = h('div', { class: 'dm-quick' });
+    for (const e of ['👍', '😂', '😮', '😡', '😢', '🔥', '🎉', '😅']) {
+      quick.appendChild(h('button', { class: 'dm-emo', text: e, onclick: () => { sendChat(code, uid, deps.myName(), e).catch(() => {}); toggleChat(); } }));
+    }
+    table.appendChild(quick);
     area.appendChild(table);
     area.appendChild(oppInfo);
     area.appendChild(row);
