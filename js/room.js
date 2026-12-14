@@ -10,10 +10,12 @@ import { Chess } from '../vendor/chess.js';
 import { ludoBoard } from './ludoboard.js';
 import tawla, { legalMoves as twMoves } from './tawla.js';
 import chess from './games/chess.js';
+import tarneeb from './tarneeb.js';
+import { tarneebBoard } from './tarneebboard.js';
 import { tawlaBoard } from './tawlaboard.js';
 
-const RULES = { dominoes, xo, snakes, ludo, tawla, chess };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج' };
+const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -277,6 +279,7 @@ export function roomView(deps) {
     else if (room.gameId === 'ludo') paintLudo(st, seat, myTurn);
     else if (room.gameId === 'tawla') paintTawla(st, seat, myTurn);
     else if (room.gameId === 'chess') paintChess(st, seat, myTurn);
+    else if (room.gameId === 'tarneeb') paintTarneeb(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -341,6 +344,15 @@ export function roomView(deps) {
       }
     }
     note.textContent = 'في البيت ' + st.tokens[seat].filter((p) => p === -1).length + ' · خلّصت ' + st.tokens[seat].filter((p) => p === DONE).length;
+  }
+
+  /* ---------- طرنيب ---------- */
+  function paintTarneeb(st, seat, myTurn) {
+    area.replaceChildren();
+    const nm = (room.seats || []).map((u, i) => (room.names || {})[u] || ('لاعب ' + (i + 1)));
+    area.appendChild(tarneebBoard(st, seat, myTurn, nm, (a) => doAct(a)));
+    const teamOf = (i) => i % 2;
+    note.textContent = 'فريقك ' + st.score[teamOf(seat)] + ' · الخصم ' + st.score[1 - teamOf(seat)] + ' · للفوز ٤١';
   }
 
   /* ---------- شطرنج ---------- */

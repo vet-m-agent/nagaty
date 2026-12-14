@@ -5,6 +5,7 @@ import dominoes from '../js/games/dominoes.js';
 import ludo, { DONE, START, SAFE } from '../js/ludo.js';
 import tawla, { CHECKERS, legalMoves, allHome } from '../js/tawla.js';
 import chess from '../js/games/chess.js';
+import tarneeb from '../js/tarneeb.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✔', name); } else { fail++; console.log('  ✘', name, extra === undefined ? '' : JSON.stringify(extra)); } };
@@ -275,6 +276,50 @@ console.log('شطرنج');
   const flagState = { fen: chess.init().fen, clocks: [1200, 300000], lastAt: Date.now() - 5000, score: [0, 0], round: 1 };
   const flag = chess.apply(flagState, { t: 'move', from: 'e2', to: 'e4' }, 0);
   ok('لو الوقت خلص الخصم بيكسب', !flag.error && flag.state.result && flag.state.result.winner === 1, flag.error || JSON.stringify(flag.state.result));
+}
+
+console.log('طرنيب');
+{
+  const s0 = tarneeb.init();
+  ok('٤ إيدين ١٣ كارت', s0.hands.length === 4 && s0.hands.every((h) => h.length === 13), s0.hands.map((h) => h.length));
+  const wrongSeat = tarneeb.apply(s0, { t: 'bid', n: 5 }, 2);
+  ok('المزايدة مش من صاحب الدور تترفض', !!wrongSeat.error, wrongSeat.error);
+  const lowBid = tarneeb.apply(s0, { t: 'bid', n: 1 }, 0);
+  ok('مزايدة أقل من ٢ تترفض', !!lowBid.error, lowBid.error);
+  let st = s0;
+  st = tarneeb.apply(st, { t: 'bid', n: 7 }, 0).state;
+  const lower = tarneeb.apply(st, { t: 'bid', n: 6 }, 1);
+  ok('مزايدة أقل من الأعلى تترفض', !!lower.error, lower.error);
+  st = tarneeb.apply(st, { t: 'bid', n: 9 }, 1).state;
+  st = tarneeb.apply(st, { t: 'bid', n: 0 }, 2).state;
+  st = tarneeb.apply(st, { t: 'bid', n: 0 }, 3).state;
+  ok('أعلى مزايدة تكسب وتفضل مرحلة الطرنيب', st.phase === 'trump' && st.bidder === 1 && st.contract === 9, st.phase + '/' + st.bidder + '/' + st.contract);
+  const notBidder = tarneeb.apply(st, { t: 'trump', suit: 'H' }, 0);
+  ok('غير صاحب المزايدة مينفعش يختار الطرنيب', !!notBidder.error, notBidder.error);
+  st = tarneeb.apply(st, { t: 'trump', suit: 'H' }, 1).state;
+  ok('الطرنيب اتحدد واللعب بدأ', st.phase === 'play' && st.trump === 'H' && st.turn === 1, st.phase + '/' + st.trump);
+  // اتباع النوع إجباري
+  const leader = st.turn;
+  const ledCard = st.hands[leader][0];
+  st = tarneeb.apply(st, { t: 'play', card: ledCard }, leader).state;
+  const follower = st.turn;
+  const offSuit = st.hands[follower].find((c) => c.s !== ledCard.s);
+  const hasSuit = st.hands[follower].some((c) => c.s === ledCard.s);
+  if (hasSuit && offSuit) {
+    const bad = tarneeb.apply(st, { t: 'play', card: offSuit }, follower);
+    ok('لازم تتبع النوع لو معاك', !!bad.error, bad.error);
+  } else ok('لازم تتبع النوع لو معاك', true);
+  // حساب الجولة: صاحب مزايدة ٩ وفريقه أخد ٩ لقات
+  const fake = Object.assign({}, tarneeb.init(), { phase: 'play', trump: 'S', bidder: 1, contract: 9, tricks: [4, 9], hands: [[{ r: 2, s: 'S' }], [], [{ r: 3, s: 'S' }], []], trick: [{ seat: 0, card: { r: 2, s: 'S' } }, { seat: 1, card: { r: 5, s: 'S' } }, { seat: 2, card: { r: 4, s: 'S' } }], turn: 3, score: [10, 20], seed: 5, round: 1 });
+  fake.hands[3] = [{ r: 9, s: 'H' }];
+  const settled = tarneeb.apply(fake, { t: 'play', card: { r: 9, s: 'H' } }, 3).state;
+  ok('فريق المزايدة بياخد نقاط المزايدة لو كسبها', settled.score[1] === 29 && settled.score[0] === 10, settled.score);
+  const failed = Object.assign({}, fake, { tricks: [9, 4] });
+  const settled2 = tarneeb.apply(failed, { t: 'play', card: { r: 9, s: 'H' } }, 3).state;
+  ok('لو فشل الخصم بياخد نقاط المزايدة', settled2.score[0] === 19 && settled2.score[1] === 20, settled2.score);
+  const near = Object.assign({}, fake, { score: [0, 35], tricks: [4, 9] });
+  const win = tarneeb.apply(near, { t: 'play', card: { r: 9, s: 'H' } }, 3).state;
+  ok('الوصول لـ٤١ بيخلص الماتش', win.result && win.result.winner === 1, JSON.stringify(win.result));
 }
 
 console.log('\nالنتيجة: ' + pass + ' نجح، ' + fail + ' فشل');

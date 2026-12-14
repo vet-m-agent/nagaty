@@ -774,3 +774,22 @@ body.has-content .brandwm{display:none}
 .tw-die{width:24px;height:24px;border-radius:6px;background:#FFF3D8;color:#2A0F12;font-weight:800;display:grid;place-items:center;font-size:13px}
 .tw-pick{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0}
 .tw-baract{display:flex;gap:6px;flex-wrap:wrap}
+/* طرنيب */
+.tn-wrap{display:flex;flex-direction:column;gap:8px}
+.tn-score{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--muted);justify-content:center}
+.tn-bids{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--muted);align-items:center}
+.tn-b{background:rgba(255,255,255,.06);border-radius:6px;padding:1px 6px}
+.tn-b.me{background:rgba(247,208,98,.2);color:#F7D062}
+.tn-bidrow,.tn-suits{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.tn-table{display:flex;gap:6px;justify-content:center;min-height:74px;align-items:center}
+.tn-slot{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tn-who{font-size:9px;color:var(--muted)}
+.tn-hand{display:flex;gap:3px;overflow-x:auto;padding:4px 0}
+.tcard{min-width:34px;height:52px;border-radius:6px;background:#FFF6E4;color:#241022;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto}
+.tcard.red{color:#C0392B}
+.tcard .tr{font-size:13px;line-height:1}
+.tcard .ts{font-size:13px;line-height:1}
+.tcard.sm{min-width:28px;height:42px}
+.tcard.play{box-shadow:0 0 0 2px #63D68A;cursor:pointer}
+.tcard.dim{opacity:.45}
+.btn.red{color:#F08A7E;border-color:rgba(240,138,126,.5)}

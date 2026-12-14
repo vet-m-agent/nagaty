@@ -5,8 +5,9 @@ import snakes from './games/snakes.js';
 import ludo from './games/ludo.js';
 import chess from './games/chess.js';
 import tawla from './games/tawla.js';
+import tarneeb from './tarneeb.js';
 
-export const GAMES = [xo, dominoes, snakes, ludo, chess, tawla];
+export const GAMES = [xo, dominoes, snakes, ludo, chess, tawla, tarneeb];
 
 // أيقونات كروت الألعاب: SVG جوه التطبيق (مش إيموجي الخط)
 const sv = (d) => '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
@@ -16,6 +17,7 @@ export const GAME_ICON = {
   snakes: sv('<path d="M6.5 21V5M11.5 21V5M6.5 9.5h5M6.5 14h5M6.5 18.5h5"/><path d="M16 4c2.6 0 2.6 3.2 0 3.2s-2.6 3.2 0 3.2 2.6 3.2 0 3.2"/><circle cx="16" cy="18.6" r="1.7"/>'),
   ludo: sv('<rect x="3" y="3" width="18" height="18" rx="3.4"/><path d="M12 3v18M3 12h18"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16.5" cy="16.5" r="1.5" fill="currentColor"/>'),
   chess: sv('<circle cx="12" cy="6.6" r="2.7"/><path d="M9.4 11.4h5.2l-1 5.2h-3.2z"/><path d="M6.8 20.4h10.4"/><path d="M9.4 16.6h5.2"/>'),
+  tarneeb: sv('<rect x="3.2" y="4" width="8.6" height="12.6" rx="1.8"/><path d="M12.6 8.4l6.2-1.9 3.2 10.2-6.2 1.9z"/><circle cx="7.5" cy="10.3" r="1" fill="currentColor"/>'),
   tawla: sv('<path d="M4 4v16M20 4v16"/><path d="M4 8.5h16M4 15.5h16"/><circle cx="9" cy="6.4" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="17.6" r="1.3" fill="currentColor"/>')
 };
 
