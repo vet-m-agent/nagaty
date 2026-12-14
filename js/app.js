@@ -8,6 +8,7 @@ import { ChatScreen } from './chat.js';
 import { callView } from './call.js';
 import { gameView } from './gamesview.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
+import * as Stories from './stories.js';
 
 const app = document.getElementById('app');
 let me = { uid: '', name: '', code: '', email: '', photo: '' };
@@ -113,6 +114,8 @@ function startApp() {
   blockedSub = FB.watchBlocked(me.uid, (ids) => { DB.setBlocked(ids); renderShell(); });
   if (groupsSub) groupsSub();
   groupsSub = FB.watchGroups(me.uid, (list) => { applyGroups(list); });
+  Stories.init({ me, onChange: () => { if (!chat || !chat.alive()) renderShell(); } });
+  Stories.start(me.uid);
 }
 
 function applyGroups(list) {
@@ -240,6 +243,10 @@ function emptyState(txt) {
 function chatsTab() {
   const list = DB.chatList();
   const box = h('div', {});
+  const contacts = list
+    .filter((c) => !c.isGroup && (c.state === 'approved' || (c.msgs && c.msgs.length)))
+    .map((c) => c.id);
+  box.appendChild(Stories.storiesBar({ contacts }));
   if (!list.length) {
     box.appendChild(emptyState('مفيش محادثات. اضغط + واكتب كود اللي عايز تكلمه.'));
   }

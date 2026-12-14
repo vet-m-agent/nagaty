@@ -153,5 +153,35 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // ستوري: صور بتختفي بعد 24 ساعة، والجمهور بس اللي في audience
+    match /stories/{storyId} {
+      allow get: if signedIn()
+        && (resource == null || (
+             request.auth.uid in resource.data.audience
+             && resource.data.expiresAt > request.time.toMillis()));
+      allow list: if signedIn()
+        && request.auth.uid in resource.data.audience
+        && resource.data.expiresAt > request.time.toMillis();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.auth.uid in request.resource.data.audience
+        && request.resource.data.audience is list
+        && request.resource.data.expiresAt is int
+        && request.resource.data.expiresAt > request.time.toMillis()
+        && request.resource.data.expiresAt <= request.time.toMillis() + 90000000
+        && request.resource.data.b64 is string
+        && request.resource.data.b64.size() < 750000;
+      // المشاهد بيسجل نفسه هو بس
+      allow update: if signedIn()
+        && request.auth.uid != resource.data.uid
+        && request.auth.uid in resource.data.audience
+        && resource.data.expiresAt > request.time.toMillis()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewers'])
+        && request.resource.data.viewers.diff(resource.data.viewers).affectedKeys().hasOnly([request.auth.uid]);
+      // صاحبها يمسحها، وأي حد يقدر يمسح اللي انتهى
+      allow delete: if signedIn()
+        && (resource.data.uid == request.auth.uid || resource.data.expiresAt <= request.time.toMillis());
+    }
   }
 }
