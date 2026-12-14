@@ -121,6 +121,14 @@ export async function cleanupMine(uid) {
   } catch (e) {}
 }
 
+async function loadMedia(id) {
+  const d = await FB.getDoc(FB.doc(FB.db, 'stories', id, 'media', 'main'));
+  if (!d.exists || !d.exists()) throw new Error('gone');
+  const v = d.data() || {};
+  if (!v.b64) throw new Error('gone');
+  return v;
+}
+
 /* ---------- النشر ---------- */
 export async function postFromFile(file, contacts) {
   const im = await compressImage(file);
@@ -130,18 +138,22 @@ export async function postFromFile(file, contacts) {
   if (!aud.length) throw new Error('no-audience');
   const audience = aud.concat([me.uid]);
   const now = Date.now();
-  await FB.addDoc(FB.collection(FB.db, 'stories'), {
+  // المستند الأساسي بيانات بس (عشان استعلام الشريط يبقى مسموح بالقواعد)،
+  // والصورة في مستند فرعي قواعد قراءته بتتأكد من المحادثة المعتمدة في كل مرة.
+  const ref = await FB.addDoc(FB.collection(FB.db, 'stories'), {
     uid: me.uid,
     name: me.name || '',
     photo: me.photo || '',
-    b64: im.b64,
-    mime: 'image/jpeg',
     w: im.w || 0,
     h: im.h || 0,
     createdAt: now,
     expiresAt: now + STORY_TTL,
     viewers: {},
     audience
+  });
+  await FB.setDoc(FB.doc(FB.db, 'stories', ref.id, 'media', 'main'), {
+    b64: im.b64,
+    mime: 'image/jpeg'
   });
 }
 
@@ -265,7 +277,14 @@ export function openViewer(map, uid, startIdx, isMine) {
     if (isMine) kids.push(h('div', { class: 'vw', text: '👁 ' + viewers }));
     head.replaceChildren.apply(head, kids);
     counter.textContent = (idx + 1) + ' / ' + list.length;
-    imgWrap.replaceChildren(h('img', { src: 'data:' + (s.mime || 'image/jpeg') + ';base64,' + s.b64, alt: '' }));
+    imgWrap.replaceChildren(h('div', { class: 'st-load', text: '…' }));
+    loadMedia(s.id).then((m) => {
+      if (!viewerEl || list[idx] !== s) return;
+      imgWrap.replaceChildren(h('img', { src: 'data:' + (m.mime || 'image/jpeg') + ';base64,' + m.b64, alt: '' }));
+    }).catch(() => {
+      if (!viewerEl || list[idx] !== s) return;
+      imgWrap.replaceChildren(h('div', { class: 'st-load', text: 'مش متاح' }));
+    });
     if (!isMine) markViewed(s.id);
     startProgress();
     if (isMine) onChange();

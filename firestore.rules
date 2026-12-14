@@ -38,6 +38,17 @@ service cloud.firestore {
       return signedIn() && storyLive()
         && (request.auth.uid == resource.data.uid || approvedChatWith(resource.data.uid));
     }
+    function storyOwner(sid) {
+      let s = get(/databases/$(database)/documents/stories/$(sid));
+      return s != null && s.data.uid == request.auth.uid;
+    }
+    // قراءة صورة الستوري: نفس شرط المستند الأساسي بالظبط (بتتقفل أول ما المحادثة تتقطع)
+    function canReadStoryMedia(sid) {
+      let s = get(/databases/$(database)/documents/stories/$(sid));
+      return s != null && signedIn()
+        && s.data.expiresAt > request.time.toMillis()
+        && (request.auth.uid == s.data.uid || approvedChatWith(s.data.uid));
+    }
     function groupApproved(gid) {
       // جروب قديم مالوش status => كل الأعضاء معتمدين
       return signedIn()
@@ -185,7 +196,11 @@ service cloud.firestore {
     // ستوري: صور بتختفي بعد 24 ساعة، والجمهور بس اللي في audience
     match /stories/{storyId} {
       allow get: if signedIn() && (resource == null || canReadStory());
-      allow list: if signedIn() && canReadStory();
+      // الاستعلام لازم يتحقق من الشرط بنفسه (audience + expiresAt)،
+      // والقواعد لسه بتتأكد من المحادثة المعتمدة عند قراءة الصورة نفسها.
+      allow list: if signedIn()
+        && request.auth.uid in resource.data.audience
+        && resource.data.expiresAt > request.time.toMillis();
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.auth.uid in request.resource.data.audience
@@ -193,8 +208,7 @@ service cloud.firestore {
         && request.resource.data.expiresAt is int
         && request.resource.data.expiresAt > request.time.toMillis()
         && request.resource.data.expiresAt <= request.time.toMillis() + 90000000
-        && request.resource.data.b64 is string
-        && request.resource.data.b64.size() < 750000;
+        && !('b64' in request.resource.data);
       // المشاهد بيسجل نفسه هو بس
       allow update: if signedIn()
         && request.auth.uid != resource.data.uid
@@ -205,6 +219,15 @@ service cloud.firestore {
       // صاحبها يمسحها، وأي حد يقدر يمسح اللي انتهى
       allow delete: if signedIn()
         && (resource.data.uid == request.auth.uid || resource.data.expiresAt <= request.time.toMillis());
+
+      match /media/{mediaId} {
+        allow get: if canReadStoryMedia(storyId);
+        allow list: if false;
+        allow create: if storyOwner(storyId)
+          && request.resource.data.b64 is string
+          && request.resource.data.b64.size() < 750000;
+        allow update, delete: if storyOwner(storyId);
+      }
     }
   }
 }
