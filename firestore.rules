@@ -134,7 +134,7 @@ service cloud.firestore {
         && request.resource.data.members.size() <= 30
         && request.resource.data.status[request.auth.uid] == 'approved';
       allow update: if signedIn()
-        && request.resource.data.keyHash == resource.data.keyHash
+        && (!('keyHash' in resource.data) || request.resource.data.keyHash == resource.data.keyHash)
         && request.resource.data.owner == resource.data.owner
         && (
           // الانضمام بالمفتاح: بيضيف نفسه pending بس

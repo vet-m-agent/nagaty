@@ -574,6 +574,8 @@ function openChat(peer) {
     FB.markRead(c.chatId, me.uid);
     rtcFor(peer);
   }
+  // نقفل أي شاشة شات قديمة قبل ما نفتح، عشان مايتكدّسوش فوق بعض
+  if (chat.alive()) { try { chat.close(); } catch (e) {} }
   chat.open(peer);
   window.__chatId = c.chatId || '';
   renderShell();
