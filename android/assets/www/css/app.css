@@ -608,3 +608,13 @@ body[data-theme="fire"] .msgs{background:radial-gradient(85% 50% at 50% 110%, rg
 .swatch.on .sw-nm{color:var(--ink)}
 .callview .sink{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .callview .sink-a{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* الثيمات: متغيّرات الصفحة + الشريط والكتابة وفقاعات الوارد */
+body[data-theme="night"]{--bg:#070B18;--bg2:#0B1224;--panel:#080E1C;--panel2:#111A2E;--in:#16233F;--line:rgba(140,170,255,.16)}
+body[data-theme="night"] .composer,body[data-theme="night"] .nav{background:rgba(8,14,28,.94)}
+body[data-theme="night"] .msg.in{background:rgba(24,38,68,.85);border-color:rgba(140,170,255,.18)}
+body[data-theme="sand"]{--bg:#1B140D;--bg2:#241B12;--panel:#140F09;--panel2:#2A2015;--in:#2B2115;--line:rgba(226,180,104,.18)}
+body[data-theme="sand"] .composer,body[data-theme="sand"] .nav{background:rgba(20,15,9,.94)}
+body[data-theme="sand"] .msg.in{background:rgba(58,44,28,.88);border-color:rgba(226,180,104,.2)}
+body[data-theme="fire"]{--bg:#1E060A;--bg2:#350C0E;--panel:#160407;--panel2:#3A1112;--in:#3A1112;--line:rgba(255,140,80,.18)}
+body[data-theme="fire"] .composer,body[data-theme="fire"] .nav{background:rgba(22,4,7,.94)}
+body[data-theme="fire"] .msg.in{background:rgba(72,26,20,.88);border-color:rgba(255,140,80,.2)}
