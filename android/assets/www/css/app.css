@@ -354,13 +354,13 @@ input,textarea{font-family:inherit;font-size:16px}
 
 /* ================= الهوية: لمة على النار ================= */
 body{
-  font-family:'Tajawal','Segoe UI',Tahoma,'Noto Kufi Arabic',Arial,sans-serif;
+  font-family:'Tajawal','Segoe UI',Tahoma,'Noto Kufi Arabic',Arial,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Twemoji Mozilla',sans-serif;
   background:
     radial-gradient(95% 55% at 50% 112%, rgba(255,138,61,.30) 0%, rgba(255,138,61,0) 60%),
     radial-gradient(130% 85% at 50% -10%, #3C1673 0%, #1B0A34 58%, #130620 100%) no-repeat,
     #130620;
 }
-.hdr .title,.gate h1,.hero .greet,.hero .ttl,.cv-name,.cv-game-t,.sheet h2,.empty-txt b,.play-h{font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif}
+.hdr .title,.gate h1,.hero .greet,.hero .ttl,.cv-name,.cv-game-t,.sheet h2,.empty-txt b,.play-h{font-family:'Baloo Bhaijaan 2','Tajawal','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Twemoji Mozilla',sans-serif}
 
 /* الهيدر */
 .hdr{background:transparent;border-bottom:1px solid var(--line)}
