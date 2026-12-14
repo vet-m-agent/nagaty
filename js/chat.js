@@ -26,7 +26,7 @@ export function ChatScreen(deps) {
     micBtn = h('button', { class: 'iconbtn micbtn', html: ICON.mic, title: 'تسجيل صوتي', onclick: () => toggleRec() });
     imgBtn = h('button', { class: 'iconbtn imgbtn', html: ICON.camera, title: 'صورة', onclick: () => pickImage() });
     recTime = h('span', { class: 'rt', text: '0:00' });
-    cancelBtn = h('button', { class: 'iconbtn cancelrec', html: ICON.x, title: 'إلغاء', onclick: () => { console.log('REC cancelclick ' + (new Error().stack || '').split('\n').slice(1, 4).join(' <- ')); stopRec(false); } });
+    cancelBtn = h('button', { class: 'iconbtn cancelrec', html: ICON.x, title: 'إلغاء', onclick: () => stopRec(false) });
     recBar = h('div', { class: 'recbar hidden' }, h('span', { class: 'dot' }), recTime, h('span', { class: 'hint', text: 'جاري التسجيل…' }));
     inpWrap = h('div', { class: 'inp' }, inp);
 
@@ -38,7 +38,7 @@ export function ChatScreen(deps) {
 
     const bar = DB.isBlocked(pid)
       ? h('div', { class: 'composer' }, h('div', { class: 'inp', style: 'justify-content:center;color:#ffb4bd', text: 'محظور' }))
-      : h('div', { class: 'composer' }, trayBtn, inpWrap, recBar, cancelBtn, micBtn, imgBtn, sendBtn);
+      : h('div', { class: 'composer' }, trayBtn, inpWrap, recBar, micBtn, imgBtn, cancelBtn, sendBtn);
 
     const head = grp
       ? h('div', { class: 'hdr' },
@@ -96,7 +96,6 @@ export function ChatScreen(deps) {
   }
 
   async function toggleRec() {
-    console.log('REC toggle has=' + !!rec);
     if (rec) { await stopRec(true); return; }
     const r = new Recorder();
     try {
@@ -107,7 +106,6 @@ export function ChatScreen(deps) {
       return;
     }
     rec = r;
-    console.log('REC started mime=' + r.mime);
     recUI(true);
     if (recTime) recTime.textContent = '0:00';
     clearInterval(recTimer);
@@ -125,16 +123,13 @@ export function ChatScreen(deps) {
     const r = rec;
     rec = null;
     recUI(false);
-    console.log('REC stopRec r=' + !!r + ' send=' + sendIt);
     if (!r) return;
     if (!sendIt) { r.cancel(); return; }
     const out = await r.stop();
-    console.log('REC stopped blob=' + (out && out.blob ? out.blob.size : 'null') + ' dur=' + (out && out.dur));
     if (!out || !out.blob || out.blob.size < 900) { toast('التسجيل قصير جدًا'); return; }
     let b64 = '';
     try { b64 = await b64Of(out.blob); } catch (e) { toast('مش قادر أقرا التسجيل'); return; }
     if (b64.length > MAX_B64) { toast('التسجيل كبير — جرّب تسجيل أقصر'); return; }
-    console.log('REC b64=' + b64.length + ' calling onAudio=' + (typeof deps.onAudio));
     deps.onAudio(pid, { b64, mime: out.mime, dur: Math.max(1, Math.min(MAX_AUDIO_SEC, Math.round(out.dur))) });
     sync();
   }
