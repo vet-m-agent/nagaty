@@ -281,3 +281,36 @@ export async function migrateChat(chatId) {
 export async function migrateGroup(gid, uid) {
   try { await updateDoc(doc(db, 'groups', gid), { ['status.' + uid]: 'approved' }); } catch (e) {}
 }
+
+/* ---------- جروبات: إنشاء بأعضاء + شيل عضو ---------- */
+export async function createGroupWithMembers(name, members, names, photos, me) {
+  const status = {};
+  const nm = {};
+  const ph = {};
+  for (const u of members) {
+    status[u] = u === me.uid ? 'approved' : 'approved';
+    nm[u] = (names && names[u]) || (u === me.uid ? me.name : 'عضو');
+    ph[u] = (photos && photos[u]) || '';
+  }
+  const ref = await addDoc(collection(db, 'groups'), {
+    name,
+    owner: me.uid,
+    members,
+    names: nm,
+    photos: ph,
+    status,
+    createdAt: Date.now()
+  });
+  return ref.id;
+}
+
+export async function removeMember(gid, uid) {
+  const d = await getDoc(doc(db, 'groups', gid));
+  if (!d.exists()) return;
+  const v = d.data();
+  const members = (v.members || []).filter((u) => u !== uid);
+  await updateDoc(doc(db, 'groups', gid), {
+    members,
+    ['status.' + uid]: 'removed'
+  });
+}

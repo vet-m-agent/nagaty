@@ -495,3 +495,13 @@ body{
 .lcard .go{width:100%;border-radius:16px;padding:12px;font-weight:800;font-size:15px;
   background:linear-gradient(135deg,#FBBA59,#F7D062);color:#2A0F12;box-shadow:0 8px 20px rgba(247,208,98,.25)}
 .lsoon{text-align:center;font-size:12px;color:#9B85BE;padding:16px 24px}
+
+/* قائمة اختيار الأعضاء + لستة اللمّات */
+.glist{margin:10px 0 0}
+.lbl{font-size:12px;color:var(--muted);margin:10px 0 2px}
+.picklist{max-height:34vh;overflow:auto;margin:4px 0 8px;border-radius:16px;background:rgba(255,255,255,.03)}
+.pick{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.pick:last-child{border-bottom:0}
+.pick .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.pick .box{width:24px;height:24px;border-radius:8px;border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.pick.on .box{background:#ff7a18;border-color:#ff7a18;color:#1a0d05}

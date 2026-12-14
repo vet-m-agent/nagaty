@@ -135,6 +135,15 @@ function applyGroups(list) {
       myState: ((g.status || {})[me.uid]) || 'approved'
     });
   }
+  const alive = {};
+  for (const g of list) alive[g.id] = 1;
+  for (const c of DB.chatList()) {
+    if (!c.isGroup) continue;
+    const gid = c.gid || c.id;
+    if (alive[gid]) continue;
+    delete DB.state().chats[c.id];
+    if (chat && chat.pid() === c.id) closeChat();
+  }
   renderShell();
   if (chat && chat.alive()) chat.sync();
 }
@@ -254,22 +263,116 @@ function emptyState(txt) {
 function lamaTab() {
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'صباح اللمة' : hour < 17 ? 'نهار اللمة' : 'مساء النار واللمة';
-  const unread = DB.chatList().reduce((n, c) => n + (c.unread || 0), 0);
-  return h('div', { class: 'lama' },
+  const groups = DB.chatList().filter((c) => c.isGroup && c.myState !== 'rejected');
+  const wrap = h('div', { class: 'lama' },
     h('div', { class: 'greet', text: greet + ' يا ' + (me.name || 'صاحبي') }),
-    h('div', { class: 'lsub', text: 'لمّات الصحاب حوالين النار — جروبات وكول جماعي.' }),
-    h('div', { class: 'lcard' },
-      h('div', { class: 'chip', text: 'قريبًا' }),
+    h('div', { class: 'lsub', text: 'لمّات الصحاب — جروبات بتعملها وتتكلم فيها مع اللي انت عايزهم بس.' }),
+    h('button', { class: 'btn wide', text: '＋ لمّة جديدة', onclick: () => groupNewSheet() }));
+
+  if (!groups.length) {
+    wrap.appendChild(h('div', { class: 'lcard' },
+      h('div', { class: 'chip', text: 'لسه فاضية' }),
       h('div', { class: 'scene' },
         h('div', { class: 'game-bubble', html: ICON.game }),
         h('div', { class: 'scene-art', html: FIRE_SCENE })),
-      h('div', { class: 'ttl', text: 'لمّة الصحاب' }),
-      h('div', { class: 'desc', text: 'الجروبات والكول الجماعي لسه مش متاحين. دلوقتي كل حاجة فردية وشغالة: محادثة، مكالمة صوت وفيديو، ستوري، وصور وصوت في الشات.' }),
-      h('button', { class: 'go', onclick: () => { route.tab = 'chats'; renderShell(); },
-        text: unread ? 'روح للشات (' + unread + ' جديد)' : 'روح للشات' })
-    ),
-    h('div', { class: 'lsoon', text: 'مفيش لمّات مفتوحة دلوقتي — أول ما الجروبات تنزل هتلاقيها هنا.' })
-  );
+      h('div', { class: 'ttl', text: 'مفيش لمّات لسه' }),
+      h('div', { class: 'desc', text: 'اعمل أول لمّة، اختار أصحابك من محادثاتك، وكل رسايل اللمّة هتظهر هنا.' }),
+      h('button', { class: 'go', onclick: () => groupNewSheet(), text: '＋ اعمل أول لمّة' })));
+    wrap.appendChild(h('div', { class: 'lsoon', text: 'مفيش لمّات مفتوحة دلوقتي.' }));
+    return wrap;
+  }
+
+  const box = h('div', { class: 'glist' });
+  for (const c of groups) {
+    const last = c.last;
+    const n = (c.members || []).filter((u) => ((c.status || {})[u]) !== 'pending').length;
+    box.appendChild(h('div', { class: 'row-item', onclick: () => openChat(c.id) },
+      avatar(c.name, 'grp' + (c.unread ? ' on' : '')),
+      h('div', { class: 'mid' },
+        h('div', { class: 'l1' },
+          h('div', { class: 'nm', text: c.name }),
+          h('div', { class: 'tm', text: last ? fmtWhen(last.at) : '' })),
+        h('div', { class: 'l2' }, h('span', { text: last
+          ? (last.uid === me.uid ? 'أنت: ' : (last.name ? last.name + ': ' : '')) + (last.sticker ? (stickerById(last.sticker) || {}).emoji || 'استيكر' : last.text)
+          : 'لمّة · ' + n + ' أعضاء' }))),
+      c.unread ? h('div', { class: 'un', text: String(c.unread) }) : null));
+  }
+  wrap.appendChild(box);
+  return wrap;
+}
+
+/* ---------- عمل لمّة: اسم + اختيار من المحادثات + كود ---------- */
+function groupNewSheet() {
+  const s = sheet('لمّة جديدة');
+  const box = s.querySelector('.sheet');
+  const nI = h('input', { type: 'text', placeholder: 'اسم اللمّة', maxlength: 40 });
+  box.appendChild(h('div', { class: 'field' }, h('label', { text: 'اسم اللمّة' }), nI));
+
+  const picked = new Map();
+  const names = {}, photos = {};
+  const peers = approvedDmPeers();
+  box.appendChild(h('div', { class: 'lbl', text: 'اختار من محادثاتك' }));
+  const listBox = h('div', { class: 'picklist' });
+  if (!peers.length) listBox.appendChild(h('div', { class: 'note', text: 'مفيش محادثات مفتوحة لسه. تقدر تضيف صاحبك بكوده تحت.' }));
+  for (const uid of peers) {
+    const c = DB.chatOf(uid) || {};
+    const nm = c.name || 'صاحب';
+    names[uid] = nm; photos[uid] = c.photo || '';
+    const row = h('div', { class: 'pick' },
+      avatar(nm, '', c.photo || ''),
+      h('div', { class: 'nm', text: nm }),
+      h('div', { class: 'box', text: '' }));
+    row.onclick = () => {
+      if (picked.has(uid)) { picked.delete(uid); row.classList.remove('on'); row.querySelector('.box').textContent = ''; }
+      else { picked.set(uid, nm); row.classList.add('on'); row.querySelector('.box').textContent = '✓'; }
+    };
+    listBox.appendChild(row);
+  }
+  box.appendChild(listBox);
+
+  const cI = h('input', { type: 'text', placeholder: 'كود صاحبك', dir: 'ltr' });
+  const addB = h('button', { class: 'btn sm line', text: 'ضيف بالكود' });
+  box.appendChild(h('div', { class: 'field' }, h('label', { text: 'أو ضيف بكود' }), h('div', { class: 'r2' }, cI, addB)));
+  const err = h('div', { class: 'note', style: 'color:#ffb4bd' });
+  box.appendChild(err);
+  addB.onclick = async () => {
+    const code = cI.value.trim();
+    if (code.replace(/[\s\-]/g, '').length < 6) { err.textContent = 'الكود 6 حروف أو أرقام على الأقل'; return; }
+    err.textContent = 'بندوّر…';
+    try {
+      const hit = await FB.uidFromCode(code);
+      if (!hit || !hit.uid) { err.textContent = 'الكود مش موجود'; return; }
+      if (hit.uid === me.uid) { err.textContent = 'ده كودك انت'; return; }
+      if (picked.has(hit.uid)) { err.textContent = 'موجود في اللمّة'; return; }
+      const nm = hit.name || 'صاحب';
+      picked.set(hit.uid, nm); names[hit.uid] = nm; photos[hit.uid] = hit.photo || '';
+      const row = h('div', { class: 'pick on' }, avatar(nm, '', photos[hit.uid]), h('div', { class: 'nm', text: nm }), h('div', { class: 'box', text: '✓' }));
+      row.onclick = () => { picked.delete(hit.uid); row.remove(); };
+      listBox.appendChild(row);
+      cI.value = ''; err.textContent = '';
+    } catch (e) { err.textContent = 'مش قادر أدوّر على الكود'; }
+  };
+
+  box.appendChild(h('button', { class: 'btn wide', text: 'اعمل اللمّة', onclick: async () => {
+    const name = nI.value.trim();
+    if (name.length < 2) { err.textContent = 'اكتب اسم اللمّة'; return; }
+    if (!picked.size) { err.textContent = 'اختار صاحب واحد على الأقل'; return; }
+    err.textContent = 'بنجهّز…';
+    const members = [me.uid].concat(Array.from(picked.keys()));
+    const nm = { [me.uid]: me.name || 'أنت' }, ph = { [me.uid]: me.photo || '' };
+    for (const [u, n] of picked) { nm[u] = n; ph[u] = photos[u] || ''; }
+    try {
+      const gid = await FB.createGroupWithMembers(name, members, nm, ph, me);
+      DB.ensureChat(gid, { isGroup: true, gid, name, members, names: nm, photos: ph, owner: me.uid, myState: 'approved' });
+      s.remove();
+      renderShell();
+      openChat(gid);
+    } catch (e) {
+      err.textContent = 'مش قادر أعمل اللمّة، جرّب تاني';
+    }
+  } }));
+  app.appendChild(s);
+  setTimeout(() => nI.focus(), 150);
 }
 
 function chatsTab() {
@@ -611,7 +714,7 @@ function membersSheet(gid) {
   const c = DB.chatOf(gid) || {};
   const s = sheet('أعضاء ' + (c.name || 'الجروب'));
   const box = s.querySelector('.sheet');
-  box.appendChild(h('div', { class: 'note', text: 'المفتاح اللي بيدخل بيه أي حد جاي من صاحب الجروب.' }));
+  box.appendChild(h('div', { class: 'note', text: 'اللي في اللمّة بس هو اللي بيشوف رسايلها. صاحب اللمّة بس يقدر يشيل حد.' }));
   for (const uid of (c.members || [])) {
     const nm = (c.names || {})[uid] || 'عضو';
     const st = ((c.status || {})[uid]) || '';
@@ -624,7 +727,12 @@ function membersSheet(gid) {
             h('button', { class: 'btn sm', text: 'موافقة', onclick: async () => { try { await FB.setMemberState(c.gid, uid, 'approved'); s.remove(); membersSheet(gid); } catch (e) { toast('مش قادر'); } } }),
             h('button', { class: 'btn sm line', text: 'رفض', onclick: async () => { try { await FB.setMemberState(c.gid, uid, 'rejected'); s.remove(); membersSheet(gid); } catch (e) { toast('مش قادر'); } } }))
           : h('div', { class: 'tagline-sm', text: 'مستني الموافقة' }))
-        : h('div', { class: 'tagline-sm', text: '' });
+        : (me.uid === c.owner
+          ? h('button', { class: 'btn sm line', text: 'شيل', onclick: async () => {
+            try { await FB.removeMember(c.gid, uid); s.remove(); membersSheet(gid); toast('اتشال من اللمّة'); }
+            catch (e) { toast('مش قادر أشيله، جرّب تاني'); }
+          } })
+          : h('div', { class: 'tagline-sm', text: '' }));
     box.appendChild(h('div', { class: 'mrow' },
       avatar(nm, '', (c.photos || {})[uid] || ''),
       h('div', { class: 'nm', text: nm + (uid === me.uid ? ' (أنت)' : '') }),
@@ -831,9 +939,7 @@ function cardSheet() {
 function newChatSheet() {
   const s = sheet('محادثة جديدة');
   const box = s.querySelector('.sheet');
-  box.appendChild(h('div', { class: 'row2' },
-    h('button', { class: 'btn sm wide', text: '+ جروب جديد', onclick: () => { s.remove(); newGroupSheet(); } }),
-    h('button', { class: 'btn sm line wide', text: 'انضم بمفتاح', onclick: () => { s.remove(); joinGroupSheet(); } })));
+  box.appendChild(h('button', { class: 'btn sm wide', text: '＋ لمّة جديدة (جروب)', onclick: () => { s.remove(); groupNewSheet(); } }));
   const cI = h('input', { type: 'text', placeholder: 'الكود اللي أخده من صاحبك', dir: 'ltr' });
   const err = h('div', { class: 'note', style: 'color:#ffb4bd' });
   box.appendChild(h('div', { class: 'field' }, h('label', { text: 'كود المحادثة' }), cI));
