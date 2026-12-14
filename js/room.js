@@ -305,8 +305,22 @@ export function roomView(deps) {
   }
 
   /* ---------- إكس أو ---------- */
+  /* ---------- شريط الجولة والنتيجة (لكل الألعاب) ---------- */
+  function scoreRow(st, seat) {
+    const seats = room.seats || [];
+    const sc = (i) => (st.score ? (st.score[i] || 0) : st.wins ? (st.wins[i] || 0) : 0);
+    return h('div', { class: 'rg-scorerow' },
+      h('span', { class: 'rg-round', text: 'جولة ' + (st.round || 1) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[seats[seat]] || 'أنت' }),
+      h('span', { class: 'rg-scoren', text: String(sc(seat)) }),
+      h('span', { class: 'rg-colon', text: ':' }),
+      h('span', { class: 'rg-scoren', text: String(sc(1 - seat)) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[seats[1 - seat]] || 'الخصم' }));
+  }
+
   function paintXo(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     const grid = h('div', { class: 'xo-grid' });
     const win = st.line || [];
     for (let i = 0; i < 9; i++) {
@@ -323,6 +337,7 @@ export function roomView(deps) {
   /* ---------- سلم وتعبان ---------- */
   function paintSnakes(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     const grid = h('div', { class: 'sn-grid' });
     for (let row = 9; row >= 0; row--) {
       const cells = [];
@@ -351,6 +366,7 @@ export function roomView(deps) {
   /* ---------- لودو ---------- */
   function paintLudo(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     area.appendChild(ludoBoard(st, seat, (ti) => doAct({ t: 'move', token: ti })));
     const last = st.last;
     area.appendChild(h('div', { class: 'sn-info', text: last
@@ -451,6 +467,7 @@ export function roomView(deps) {
   /* ---------- طاولة الزهر ---------- */
   function paintTawla(st, seat, myTurn) {
     area.replaceChildren();
+    area.appendChild(scoreRow(st, seat));
     area.appendChild(tawlaBoard(st, seat, (m) => doAct({ t: 'move', from: m.from, to: m.to, die: m.die })));
     const last = st.last;
     const line = !last ? 'ارم النرد عشان تبدأ'
