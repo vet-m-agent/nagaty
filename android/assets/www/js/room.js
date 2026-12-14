@@ -5,9 +5,11 @@ import { h, ICON, toast, fmtTime } from './ui.js';
 import dominoes from './games/dominoes.js';
 import xo from './xo.js';
 import snakes, { LADDERS, SNAKES, GOAL } from './snakes.js';
+import ludo, { DONE } from './ludo.js';
+import { ludoBoard } from './ludoboard.js';
 
-const RULES = { dominoes, xo, snakes };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان' };
+const RULES = { dominoes, xo, snakes, ludo };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -16,6 +18,12 @@ const CHAT = (code) => collection(db, 'rooms', code, 'chat');
 // Firestore مش بيقبل مصفوفة جوه مصفوفة (إيد الدومينو) — بنخزّنها ككائن
 const pack = (s) => Object.assign({}, s, { hands: { 0: (s.hands && s.hands[0]) || [], 1: (s.hands && s.hands[1]) || [] } });
 const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || [], (s.hands && s.hands[1]) || []] });
+
+// لودو كمان فيه مصفوفة جوه مصفوفة (قطع كل لاعب) — نفس الحل
+const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
+const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
+const packState = (gid, s) => (gid === 'dominoes' ? pack(s) : gid === 'ludo' ? packL(s) : s);
+const unpackState = (gid, s) => (gid === 'dominoes' ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
 
 export function newCode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -69,7 +77,7 @@ async function dealIfReady(code, uid) {
     if (v.seats[0] !== uid) return;
     const rules = RULES[v.gameId] || dominoes;
     const st = rules.init();
-    tx.update(ref, { state: v.gameId === 'dominoes' ? pack(st) : st, version: (v.version || 0) + 1, updatedAt: Date.now() });
+    tx.update(ref, { state: packState(v.gameId, st), version: (v.version || 0) + 1, updatedAt: Date.now() });
   });
 }
 
@@ -85,11 +93,11 @@ export async function act(code, uid, action) {
       if (seat < 0) throw new Error('انت مش في الغرفة');
       if (!v.state) throw new Error('اللعبة لسه مجهزة');
       const rules = RULES[v.gameId] || dominoes;
-      const cur = v.gameId === 'dominoes' ? unpack(v.state) : v.state;
+      const cur = unpackState(v.gameId, v.state);
       const res = (rules.move && action && action.t === 'move') ? rules.move(cur, action, seat) : rules.apply(cur, action, seat);
       if (res.error) throw new Error(res.error);
       tx.update(ref, {
-        state: v.gameId === 'dominoes' ? pack(res.state) : res.state,
+        state: packState(v.gameId, res.state),
         version: (v.version || 0) + 1, updatedAt: Date.now(), last: { uid, ts: Date.now() }
       });
     });
@@ -241,6 +249,7 @@ export function roomView(deps) {
 
     if (room.gameId === 'xo') paintXo(st, seat, myTurn);
     else if (room.gameId === 'snakes') paintSnakes(st, seat, myTurn);
+    else if (room.gameId === 'ludo') paintLudo(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -286,6 +295,25 @@ export function roomView(deps) {
         h('span', { text: 'ارم النرد' })));
     }
     note.textContent = 'أنت ' + st.pos[seat] + ' · الخصم ' + st.pos[1 - seat];
+  }
+
+  /* ---------- لودو ---------- */
+  function paintLudo(st, seat, myTurn) {
+    area.replaceChildren();
+    area.appendChild(ludoBoard(st, seat, (ti) => doAct({ t: 'move', token: ti })));
+    const last = st.last;
+    area.appendChild(h('div', { class: 'sn-info', text: last
+      ? ('آخر رمية: ' + last.dice + (last.moved ? (last.killed ? ' · قتلت قطعة' : '') : (last.reason ? ' · ' + last.reason : '')))
+      : 'ارم النرد عشان تبدأ' }));
+    if (!st.result) {
+      if (myTurn && st.awaiting) area.appendChild(h('div', { class: 'sn-info', text: 'اختار القطعة اللي تتحرك' }));
+      else if (myTurn) {
+        area.appendChild(h('button', { class: 'btn wide sn-roll', onclick: () => doAct({ t: 'roll' }) },
+          h('span', { class: 'ci', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>' }),
+          h('span', { text: 'ارم النرد' })));
+      }
+    }
+    note.textContent = 'في البيت ' + st.tokens[seat].filter((p) => p === -1).length + ' · خلّصت ' + st.tokens[seat].filter((p) => p === DONE).length;
   }
 
   /* ---------- دومينو ---------- */
