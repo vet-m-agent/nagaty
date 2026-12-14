@@ -254,11 +254,14 @@ export function roomView(deps) {
     }
     const rules = rulesOf();
     const st = unpackState(room.gameId, room.state);
-    const myTurn = !st.result && st.turn === seat;
+    const chessSide = room.gameId === 'chess' ? (new Chess(st.fen).turn() === 'w' ? 0 : 1) : -1;
+    const turnSeat = room.gameId === 'chess' ? chessSide : st.turn;
+    const myTurn = !st.result && turnSeat === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
+    const endTxt = st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
 
     pill.replaceChildren(h('span', { class: 'sp', text: '✦' }),
-      h('span', { text: st.result ? (st.result.draw ? 'تعادل' : nm(st.result.winner) + ' كسب الجولة') : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(st.turn)) }),
+      h('span', { text: endTxt }),
       h('span', { class: 'sp', text: '✦' }));
 
     acts.replaceChildren();
