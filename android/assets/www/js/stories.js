@@ -236,13 +236,14 @@ export function openViewer(map, uid, startIdx, isMine) {
     const s = list[idx];
     renderSegs();
     const viewers = Object.keys(s.viewers || {}).length;
-    head.replaceChildren(
+    const kids = [
       avatar(s.name || '؟', '', s.photo),
       h('div', { class: 'who' },
         h('div', { class: 'nm', text: s.name || 'صاحب' }),
-        h('div', { class: 'tm', text: ago(s.createdAt) })),
-      isMine ? h('div', { class: 'vw', text: '👁 ' + viewers }) : null
-    );
+        h('div', { class: 'tm', text: ago(s.createdAt) }))
+    ];
+    if (isMine) kids.push(h('div', { class: 'vw', text: '👁 ' + viewers }));
+    head.replaceChildren.apply(head, kids);
     counter.textContent = (idx + 1) + ' / ' + list.length;
     imgWrap.replaceChildren(h('img', { src: 'data:' + (s.mime || 'image/jpeg') + ';base64,' + s.b64, alt: '' }));
     if (!isMine) markViewed(s.id);
