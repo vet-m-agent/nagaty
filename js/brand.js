@@ -24,8 +24,8 @@ function ember(x, y, r, d) {
 export const BRAND_SVG = '<svg viewBox="0 0 600 300" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
   '<defs>' +
   '<radialGradient id="brandGlow" cx="50%" cy="70%" r="55%">' +
-  '<stop offset="0%" stop-color="#FF8A2B" stop-opacity=".55"/>' +
-  '<stop offset="55%" stop-color="#FF5A00" stop-opacity=".18"/>' +
+  '<stop offset="0%" stop-color="#FF8A2B" stop-opacity=".75"/>' +
+  '<stop offset="55%" stop-color="#FF5A00" stop-opacity=".26"/>' +
   '<stop offset="100%" stop-color="#FF5A00" stop-opacity="0"/>' +
   '</radialGradient>' +
   '<linearGradient id="brandGold" x1="0" y1="0" x2="0" y2="1">' +
@@ -38,7 +38,7 @@ export const BRAND_SVG = '<svg viewBox="0 0 600 300" aria-hidden="true" preserve
   '<ellipse class="glow" cx="300" cy="205" rx="270" ry="95" fill="url(#brandGlow)"/>' +
   '<g class="word">' +
   '<text x="300" y="200" text-anchor="middle" font-family="Baloo Bhaijaan 2, Tajawal, sans-serif" font-weight="800" ' +
-  'font-size="104" letter-spacing="-2" fill="url(#brandGold)" fill-opacity=".5">7amlagaa</text>' +
+  'font-size="104" letter-spacing="-2" fill="url(#brandGold)" fill-opacity=".62">7amlagaa</text>' +
   '</g>' +
   FLAMES.map((f) => flame(f[0], f[1], f[2], f[3])).join('') +
   EMBERS.map((e) => ember(e[0], e[1], e[2], e[3])).join('') +
