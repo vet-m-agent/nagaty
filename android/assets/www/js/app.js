@@ -378,6 +378,9 @@ function openChat(peer) {
       onBack: closeChat,
       onSend: sendText,
       onSticker: sendSticker,
+      onAudio: sendAudio,
+      onImage: sendImage,
+      onRetry: retryMsg,
       isGroup,
       photoOf: (id) => (DB.chatOf(id) || {}).photo || '',
       memberOf: (id, uid) => {
@@ -410,7 +413,7 @@ function openChat(peer) {
     });
     msgSub = FB.watchGroupMessages(c.gid, (list) => {
       c.msgs = list.map((m) => ({
-        mid: m.mid, uid: m.uid, text: m.text, sticker: m.sticker, name: m.name, photo: m.photo, ts: m.ts,
+        mid: m.mid, uid: m.uid, text: m.text, sticker: m.sticker, media: m.media || null, name: m.name, photo: m.photo, ts: m.ts,
         from: m.uid === me.uid ? 'me' : 'them', state: 'read'
       }));
       if (chat && chat.pid() === peer) chat.sync();
@@ -420,7 +423,7 @@ function openChat(peer) {
     msgSub = FB.watchMessages(c.chatId, (list) => {
       const peerRead = (c.lastRead && c.lastRead[peer]) || 0;
       c.msgs = list.map((m) => ({
-        mid: m.mid, text: m.text || '', sticker: m.sticker || '', name: m.name || '', photo: m.photo || '', ts: m.ts,
+        mid: m.mid, text: m.text || '', sticker: m.sticker || '', media: m.media || null, name: m.name || '', photo: m.photo || '', ts: m.ts,
         from: m.uid === me.uid ? 'me' : 'them',
         state: m.uid === me.uid ? (peerRead >= m.ts ? 'read' : 'sent') : 'read'
       }));
@@ -447,23 +450,65 @@ function sendSticker(peer, id) {
   sendPayload(peer, { sticker: id });
 }
 
+function sendAudio(peer, a) {
+  if (!a || !a.b64) return;
+  sendPayload(peer, { media: { kind: 'audio', mime: a.mime || 'audio/webm', dur: a.dur || 0, b64: a.b64 } });
+}
+
+function sendImage(peer, im) {
+  if (!im || !im.b64) return;
+  sendPayload(peer, { media: { kind: 'image', mime: 'image/jpeg', w: im.w || 0, h: im.h || 0, b64: im.b64 } });
+}
+
+function previewOf(payload) {
+  const md = payload.media;
+  if (md) return md.kind === 'audio' ? '🎤 رسالة صوتية' : '📷 صورة';
+  if (payload.sticker) return (stickerById(payload.sticker) || {}).emoji || 'استيكر';
+  return payload.text || '';
+}
+
+function retryMsg(peer, m) {
+  if (!m || !m.payload) return;
+  const payload = m.payload;
+  DB.removeMsg(peer, m.mid);
+  if (chat && chat.pid() === peer) chat.sync();
+  sendPayload(peer, payload);
+}
+
 function sendPayload(peer, payload) {
   const c = DB.chatOf(peer);
   if (!c) return;
   if (!c.isGroup && !c.chatId) { toast('مفيش محادثة'); return; }
-  const tmp = { mid: 'tmp' + Date.now(), text: payload.text || '', sticker: payload.sticker || '', ts: Date.now(), from: 'me', state: 'sent' };
+  const media = payload.media || null;
+  const preview = previewOf(payload);
+  const tmp = {
+    mid: 'tmp' + Date.now() + Math.floor(Math.random() * 1000),
+    text: payload.text || '', sticker: payload.sticker || '', media, payload,
+    ts: Date.now(), from: 'me', state: 'pending'
+  };
   DB.addMsg(peer, tmp);
-  c.last = { text: tmp.text, sticker: tmp.sticker, uid: me.uid, at: tmp.ts, name: me.name };
-  const extra = tmp.sticker ? { sticker: tmp.sticker } : null;
+  c.last = { text: preview, sticker: payload.sticker || '', uid: me.uid, at: tmp.ts, name: me.name };
+  const extra = {};
+  if (payload.sticker) extra.sticker = payload.sticker;
+  if (media) extra.media = media;
+  const hasExtra = Object.keys(extra).length > 0;
+  const fail = () => {
+    DB.patchMsg(peer, tmp.mid, { state: 'failed' });
+    toast(media ? 'الوسيط ماوصلش — اضغط الرسالة وجرّب تاني' : 'الرسالة ماوصلتش، جرّب تاني');
+    if (chat && chat.pid() === peer) chat.sync();
+    renderShell();
+  };
+  const ok = () => { DB.patchMsg(peer, tmp.mid, { state: 'sent' }); };
   if (c.isGroup) {
-    FB.sendGroupMessage(c.gid, me.uid, tmp.text, extra, me).catch(() => toast('الرسالة ماوصلتش، جرّب تاني'));
+    FB.sendGroupMessage(c.gid, me.uid, tmp.text, hasExtra ? extra : null, me).then(ok).catch(fail);
   } else {
-    FB.sendMessage(c.chatId, me.uid, tmp.text, extra).then(() => {
+    FB.sendMessage(c.chatId, me.uid, tmp.text, hasExtra ? extra : null).then(() => {
+      ok();
       try {
         FB.updateDoc(FB.doc(FB.db, 'chats', c.chatId),
-          { lastMsg: { text: tmp.text, uid: me.uid, at: Date.now(), sticker: tmp.sticker } });
+          { lastMsg: { text: preview, uid: me.uid, at: Date.now(), sticker: payload.sticker || '' } });
       } catch (e) {}
-    }).catch(() => toast('الرسالة ماوصلتش، جرّب تاني'));
+    }).catch(fail);
   }
   if (chat && chat.pid() === peer) chat.sync();
   renderShell();

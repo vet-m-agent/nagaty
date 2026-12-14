@@ -60,6 +60,11 @@ export function patchMsg(peer, mid, patch) {
   const m = c.msgs.find((x) => x.mid === mid); if (!m) return;
   Object.assign(m, patch);
 }
+export function removeMsg(peer, mid) {
+  const c = chatOf(peer); if (!c) return;
+  c.msgs = c.msgs.filter((m) => m.mid !== mid);
+  save();
+}
 export function markRead(peer) {
   const c = chatOf(peer); if (!c) return;
   c.unread = 0;
