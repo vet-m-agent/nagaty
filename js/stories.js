@@ -133,6 +133,8 @@ export function storiesBar(opts) {
 
   const bar = h('div', { class: 'stories' });
 
+  const plus = h('span', { class: 'st-plus', text: '+', title: 'ستوري جديد' });
+  plus.addEventListener('click', (e) => { e.stopPropagation(); pickAndPost(opts); });
   const myTile = h('div', {
     class: 'st-tile', onclick: () => {
       if (mine.length) openViewer(map, me.uid, 0, true);
@@ -141,7 +143,7 @@ export function storiesBar(opts) {
   },
     h('div', { class: 'st-ring' + (mine.length ? (mineNew ? ' new' : ' seen') : ' empty') },
       avatar(me.name, '', me.photo),
-      h('span', { class: 'st-plus', text: '+' })),
+      plus),
     h('div', { class: 'st-nm', text: 'ستوريك' }));
 
   bar.appendChild(myTile);
