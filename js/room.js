@@ -363,7 +363,7 @@ export function roomView(deps) {
         + (st.last && (st.last.from === sq || st.last.to === sq) ? ' last' : '')
         + (sel === sq ? ' sel' : '')
         + (targets.some((t) => t.to === sq) ? ' target' : '');
-      const b = h('button', { class: cls, onclick: () => {
+      const b = h('button', { class: cls, 'data-sq': sq, onclick: () => {
         if (!myTurn || st.result) return;
         if (sel && targets.some((t) => t.to === sq)) {
           const promo = targets.some((t) => t.to === sq && t.promotion);
