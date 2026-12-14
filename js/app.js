@@ -996,11 +996,18 @@ function gameRoomSheet(gameId) {
   const s = sheet(nm + ' أونلاين');
   const box = s.querySelector('.sheet');
   box.appendChild(h('div', { class: 'note', text: 'غرفة بكود، الحركة بتوصل فورًا، ودردشة وصوت جانب اللعبة.' }));
-  box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة', onclick: async () => {
+  const mk = (seats) => async () => {
     s.remove();
-    try { openRoom(await createRoom(me.uid, me.name, gameId)); }
+    try { openRoom(await createRoom(me.uid, me.name, gameId, seats ? { seats } : null)); }
     catch (e) { toast('مش قادر أعمِل غرفة — جرّب تاني'); }
-  } }));
+  };
+  const maxP = (GAMES.find((g) => g.id === gameId) || {}).maxPlayers || 2;
+  if (maxP > 2) {
+    box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة ١ ضد ١', onclick: mk(2) }));
+    box.appendChild(h('button', { class: 'btn line wide', text: 'اعمل غرفة ٢ ضد ٢ (٤ لاعبين)', onclick: mk(4) }));
+  } else {
+    box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة', onclick: mk(2) }));
+  }
   const inp = h('input', { type: 'text', placeholder: 'كود الغرفة', autocomplete: 'off', style: 'text-transform:uppercase' });
   box.appendChild(h('div', { class: 'field' }, inp));
   box.appendChild(h('button', { class: 'btn line wide', text: 'انضم بكود', onclick: async () => {

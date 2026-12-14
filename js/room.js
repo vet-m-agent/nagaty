@@ -23,7 +23,7 @@ const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || 
 
 // لودو كمان فيه مصفوفة جوه مصفوفة (قطع كل لاعب) — نفس الحل
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
-const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].maxPlayers) || 2;
+const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].fixedPlayers) || 2;
 const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
 const packState = (gid, s) => (gid === 'dominoes' ? pack(s) : gid === 'ludo' ? packL(s) : s);
 const unpackState = (gid, s) => (gid === 'dominoes' ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
@@ -35,7 +35,7 @@ export function newCode() {
   return s;
 }
 
-export async function createRoom(uid, name, gameId) {
+export async function createRoom(uid, name, gameId, opts) {
   const gid = RULES[gameId] ? gameId : 'dominoes';
   for (let i = 0; i < 5; i++) {
     const code = newCode();
@@ -43,7 +43,7 @@ export async function createRoom(uid, name, gameId) {
     const cur = await getDoc(ref);
     if (cur.exists()) continue;
     await setDoc(ref, {
-      gameId: gid, code, seats: [uid], maxSeats: maxSeatsOf(gid), names: { [uid]: name || 'لاعب' },
+      gameId: gid, code, seats: [uid], maxSeats: (opts && opts.seats) || maxSeatsOf(gid), names: { [uid]: name || 'لاعب' },
       state: null, version: 0, createdAt: Date.now(), updatedAt: Date.now(),
       seen: { [uid]: Date.now() }, host: uid
     });
@@ -368,7 +368,9 @@ export function roomView(deps) {
     requestAnimationFrame(() => { board.scrollLeft = board.scrollWidth; });
 
     const seats = room.seats || [];
-    oppInfo.textContent = 'إيد الخصم: ' + (st.hands[1 - seat] || []).length + ' حجر · المخزن: ' + st.stock.length;
+    const others = st.hands.map((_, i) => i).filter((i) => i !== seat);
+    const teamTxt = (st.n || 2) === 4 ? ((i) => (i % 2 === seat % 2 ? 'شريكك' : 'خصم')) : (() => 'خصم');
+    oppInfo.textContent = others.map((i) => ((room.names || {})[seats[i]] || ('لاعب ' + (i + 1))) + ' (' + teamTxt(i) + '): ' + ((st.hands[i] || []).length)).join(' · ') + ' · المخزن: ' + st.stock.length;
     const L = st.board[0].a, R = st.board[st.board.length - 1].b;
     const mine = st.hands[seat] || [];
     for (const t of mine) {
