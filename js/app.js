@@ -948,20 +948,20 @@ function cardSheet() {
   box.appendChild(h('div', { class: 'code-box', text: me.code || '—' }));
   box.appendChild(h('div', { class: 'note', text: 'ابعت الكود ده للي عايز يكلمك. من غيره محدش يقدر يفتح محادثة معاك.' }));
   box.appendChild(h('button', { class: 'btn wide', text: 'انسخ الكود', onclick: () => copyText(me.code || '') }));
-  box.appendChild(h('div', { class: 'verline', text: '7amlagaa · نسخة ' + VERSION + ' · بناء ' + BUILD }));
+  box.appendChild(h('div', { class: 'verline', text: t('ver')(VERSION, BUILD) }));
   box.appendChild(h('button', { class: 'btn line wide', text: 'تسجيل خروج', onclick: async () => { s.remove(); await FB.signOut(FB.auth); } }));
   app.appendChild(s);
 }
 
 function newChatSheet() {
-  const s = sheet('محادثة جديدة');
+  const s = sheet(t('newchat.title'));
   const box = s.querySelector('.sheet');
-  box.appendChild(h('button', { class: 'btn sm wide', text: '＋ لمّة جديدة (جروب)', onclick: () => { s.remove(); groupNewSheet(); } }));
+  box.appendChild(h('button', { class: 'btn sm wide', text: t('newchat.group'), onclick: () => { s.remove(); groupNewSheet(); } }));
   const cI = h('input', { type: 'text', placeholder: 'الكود اللي أخده من صاحبك', dir: 'ltr' });
   const err = h('div', { class: 'note', style: 'color:#ffb4bd' });
-  box.appendChild(h('div', { class: 'field' }, h('label', { text: 'كود المحادثة' }), cI));
+  box.appendChild(h('div', { class: 'field' }, h('label', { text: t('newchat.code') }), cI));
   box.appendChild(err);
-  box.appendChild(h('button', { class: 'btn wide', text: 'اتصال', onclick: async () => {
+  box.appendChild(h('button', { class: 'btn wide', text: t('newchat.connect'), onclick: async () => {
     const code = cI.value.trim();
     if (code.replace(/[\s\-]/g, '').length < 6) { err.textContent = 'الكود 6 حروف أو أرقام على الأقل'; return; }
     err.textContent = 'بندوّر…';
@@ -1013,7 +1013,7 @@ function settingsSheet() {
   for (const d of dec) box.appendChild(h('div', { class: 'list-line' }, h('span', { text: d.name || 'طرف' })));
   if (dec.length) box.appendChild(h('button', { class: 'btn line sm', text: 'امسح الطلبات المرفوضة', onclick: () => { DB.clearDeclined(); s.remove(); settingsSheet(); } }));
   box.appendChild(h('div', { class: 'note', text: 'الرسايل بتتخزن في حسابك على Firebase ومحدش غيرك وغير الطرف التاني يقدر يقراها. المكالمات P2P مشفّرة.' }));
-  box.appendChild(h('div', { class: 'verline', text: '7amlagaa · نسخة ' + VERSION + ' · بناء ' + BUILD }));
+  box.appendChild(h('div', { class: 'verline', text: t('ver')(VERSION, BUILD) }));
   box.appendChild(h('button', { class: 'btn line wide', text: t('set.card'), onclick: () => { s.remove(); cardSheet(); } }));
   app.appendChild(s);
 }

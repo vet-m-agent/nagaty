@@ -14,7 +14,8 @@ const DICT = {
     'newchat.title': 'محادثة جديدة',
     'newchat.group': '＋ لمّة جديدة (جروب)',
     'newchat.code': 'كود المحادثة',
-    'newchat.connect': 'اتصال'
+    'newchat.connect': 'اتصال',
+    'ver': function (v, b) { return '7amlagaa · نسخة ' + v + ' · بناء ' + b; }
   },
   en: {
     'nav.chats': 'Chats', 'nav.lama': 'Lama', 'nav.calls': 'Calls', 'nav.play': 'Games',
@@ -29,7 +30,8 @@ const DICT = {
     'newchat.title': 'New chat',
     'newchat.group': '＋ New gathering (group)',
     'newchat.code': 'Chat code',
-    'newchat.connect': 'Connect'
+    'newchat.connect': 'Connect',
+    'ver': function (v, b) { return '7amlagaa · v' + v + ' · build ' + b; }
   }
 };
 let lang = 'ar';
