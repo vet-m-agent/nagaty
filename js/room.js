@@ -18,8 +18,17 @@ const ROOM = (code) => doc(db, 'rooms', code);
 const CHAT = (code) => collection(db, 'rooms', code, 'chat');
 
 // Firestore مش بيقبل مصفوفة جوه مصفوفة (إيد الدومينو) — بنخزّنها ككائن
-const pack = (s) => Object.assign({}, s, { hands: { 0: (s.hands && s.hands[0]) || [], 1: (s.hands && s.hands[1]) || [] } });
-const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || [], (s.hands && s.hands[1]) || []] });
+const pack = (s) => Object.assign({}, s, { hands: (s.hands || []).reduce((o, h, i) => { o[i] = h; return o; }, {}) });
+const unpack = (s) => {
+  const h = s.hands;
+  let hands;
+  if (Array.isArray(h)) hands = h;
+  else if (h && typeof h === 'object') hands = Object.keys(h).sort((a, b) => Number(a) - Number(b)).map((k) => h[k] || []);
+  else hands = [];
+  const n = s.n || Math.max(2, hands.length);
+  while (hands.length < n) hands.push([]);
+  return Object.assign({}, s, { hands, passed: Array.isArray(s.passed) ? s.passed : new Array(n).fill(false) });
+};
 
 // لودو كمان فيه مصفوفة جوه مصفوفة (قطع كل لاعب) — نفس الحل
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
