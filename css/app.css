@@ -474,3 +474,24 @@ body{
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .callview video.remote{border-radius:0}
 .callview video.local{border-radius:18px;border:1px solid rgba(247,208,98,.35);inset-inline-end:14px;top:14px}
+
+/* ---------- شاشة اللمة ---------- */
+.lama{padding:2px 0 10px}
+.lama .greet{font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;font-size:22px;color:#FFF3D8;padding:10px 16px 2px}
+.lama .lsub{font-size:12.5px;color:#B8A2D8;padding:0 16px 12px}
+.lcard{position:relative;margin:0 12px;border-radius:26px;padding:16px 16px 14px;
+  background:linear-gradient(165deg,#3E1878 0%,#281049 58%,#1E0C3C 100%);
+  border:1px solid rgba(247,208,98,.22);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.lcard .chip{position:absolute;top:14px;inset-inline-start:14px;font-size:11px;font-weight:800;color:#2A0F12;
+  background:linear-gradient(135deg,#FBBA59,#F7D062);border-radius:99px;padding:4px 11px;z-index:3}
+.lcard .scene{position:relative;height:134px;margin:6px 0 2px}
+.lcard .scene-art{position:absolute;inset:0}
+.lcard .scene-art svg{width:100%;height:100%}
+.lcard .game-bubble{position:absolute;top:0;left:50%;transform:translateX(-50%);width:58px;height:42px;
+  border-radius:14px;border:1.5px dashed rgba(247,208,98,.55);background:rgba(20,7,37,.55);
+  display:grid;place-items:center;color:var(--gold);z-index:2}
+.lcard .ttl{font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;font-size:19px;color:#FFF3D8;margin:8px 0 4px}
+.lcard .desc{font-size:13px;color:#C9B4E6;line-height:1.65;margin-bottom:14px}
+.lcard .go{width:100%;border-radius:16px;padding:12px;font-weight:800;font-size:15px;
+  background:linear-gradient(135deg,#FBBA59,#F7D062);color:#2A0F12;box-shadow:0 8px 20px rgba(247,208,98,.25)}
+.lsoon{text-align:center;font-size:12px;color:#9B85BE;padding:16px 24px}

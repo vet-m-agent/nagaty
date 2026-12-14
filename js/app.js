@@ -207,29 +207,6 @@ function header() {
   );
 }
 
-// بطاقة اللمة فوق القايمة
-function heroCard() {
-  const list = DB.chatList().filter((c) => !c.waiting && !(c.isGroup && c.myState === 'pending'));
-  const unread = DB.chatList().reduce((n, c) => n + (c.unread || 0), 0);
-  const first = list[0];
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? 'صباح اللمة' : hour < 17 ? 'نهار اللمة' : 'مساء النار واللمة';
-  const title = list.length ? (list.length === 1 ? 'عندك لمّة واحدة مفتوحة' : 'عندك ' + list.length + ' لمّات مفتوحة') : 'لسه مفيش لمّات';
-  const sub = list.length
-    ? (unread ? unread + ' رسالة مستنياك — النار مولّعة' : 'كله متقري — نار هادية مستنياك')
-    : 'اعمل كود وابعته لأصحابك، وأول ما يوافقوا تبدأ اللمة.';
-  return h('div', { class: 'hero' },
-    h('div', { class: 'greet', text: greet + ' يا ' + (me.name || 'صاحبي') }),
-    h('div', { class: 'scene', html: FIRE_SCENE }),
-    h('div', { class: 'ttl', text: title }),
-    h('div', { class: 'sub', text: sub }),
-    h('button', {
-      class: 'go', onclick: () => { if (first) openChat(first.id); else newChatSheet(); },
-      text: first ? 'ادخل اللمة' : 'ابدأ لمّة جديدة'
-    })
-  );
-}
-
 function nav() {
   const unread = DB.chatList().reduce((n, c) => n + (c.unread || 0), 0);
   const mk = (id, label, icon) => {
@@ -239,16 +216,18 @@ function nav() {
     return b;
   };
   return h('div', { class: 'nav' },
-    mk('chats', 'المحادثات', ICON.chats),
-    mk('calls', 'المكالمات', ICON.phone),
-    mk('play', 'الترفيه', ICON.game)
+    mk('chats', 'الشات', ICON.chats),
+    mk('lama', 'اللمة', ICON.flame),
+    mk('calls', 'الكول', ICON.phone),
+    mk('play', 'الألعاب', ICON.game)
   );
 }
 
 function tabContent() {
   const wrap = h('div', {});
   if (invite) wrap.appendChild(inviteBanner());
-  if (route.tab === 'chats') wrap.appendChild(chatsTab());
+  if (route.tab === 'lama') wrap.appendChild(lamaTab());
+  else if (route.tab === 'chats') wrap.appendChild(chatsTab());
   else if (route.tab === 'calls') wrap.appendChild(callsTab());
   else wrap.appendChild(playTab());
   return wrap;
@@ -271,13 +250,34 @@ function emptyState(txt) {
     h('div', { class: 'empty-txt', text: txt }));
 }
 
+// شاشة اللمة: الرئيسية (مكان الجروبات لما تتبنى)
+function lamaTab() {
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'صباح اللمة' : hour < 17 ? 'نهار اللمة' : 'مساء النار واللمة';
+  const unread = DB.chatList().reduce((n, c) => n + (c.unread || 0), 0);
+  return h('div', { class: 'lama' },
+    h('div', { class: 'greet', text: greet + ' يا ' + (me.name || 'صاحبي') }),
+    h('div', { class: 'lsub', text: 'لمّات الصحاب حوالين النار — جروبات وكول جماعي.' }),
+    h('div', { class: 'lcard' },
+      h('div', { class: 'chip', text: 'قريبًا' }),
+      h('div', { class: 'scene' },
+        h('div', { class: 'game-bubble', html: ICON.game }),
+        h('div', { class: 'scene-art', html: FIRE_SCENE })),
+      h('div', { class: 'ttl', text: 'لمّة الصحاب' }),
+      h('div', { class: 'desc', text: 'الجروبات والكول الجماعي لسه مش متاحين. دلوقتي كل حاجة فردية وشغالة: محادثة، مكالمة صوت وفيديو، ستوري، وصور وصوت في الشات.' }),
+      h('button', { class: 'go', onclick: () => { route.tab = 'chats'; renderShell(); },
+        text: unread ? 'روح للشات (' + unread + ' جديد)' : 'روح للشات' })
+    ),
+    h('div', { class: 'lsoon', text: 'مفيش لمّات مفتوحة دلوقتي — أول ما الجروبات تنزل هتلاقيها هنا.' })
+  );
+}
+
 function chatsTab() {
   const list = DB.chatList();
   const box = h('div', {});
   const contacts = list
     .filter((c) => !c.isGroup && (c.state === 'approved' || (c.msgs && c.msgs.length)))
     .map((c) => c.id);
-  box.appendChild(heroCard());
   box.appendChild(Stories.storiesBar({ contacts }));
   if (!list.length) {
     box.appendChild(emptyState('مفيش محادثات. اضغط + واكتب كود اللي عايز تكلمه.'));
