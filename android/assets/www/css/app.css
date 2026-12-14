@@ -618,3 +618,5 @@ body[data-theme="sand"] .msg.in{background:rgba(58,44,28,.88);border-color:rgba(
 body[data-theme="fire"]{--bg:#1E060A;--bg2:#350C0E;--panel:#160407;--panel2:#3A1112;--in:#3A1112;--line:rgba(255,140,80,.18)}
 body[data-theme="fire"] .composer,body[data-theme="fire"] .nav{background:rgba(22,4,7,.94)}
 body[data-theme="fire"] .msg.in{background:rgba(72,26,20,.88);border-color:rgba(255,140,80,.2)}
+.callview .snd-hint{position:absolute;z-index:6;inset-inline:16px;top:calc(50% + 40px);margin:auto;padding:12px 16px;border-radius:14px;
+  background:rgba(247,208,98,.96);color:#1B0A34;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}

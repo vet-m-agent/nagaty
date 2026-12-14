@@ -33,6 +33,10 @@ export function callView(s, deps) {
     setTimeout(() => tryPlay(el), 900);
   }
 
+  // لو المتصفح/الويب فيو رفض التشغيل التلقائي، الزرار ده بيدي المستخدم لمسة يشغّل بيها الصوت
+  const sndHint = h('button', { class: 'snd-hint hidden', text: 'مش سامع؟ اضغط هنا لتشغيل الصوت' });
+  root.appendChild(sndHint);
+
   let remoteVid = null, localVid = null;
   let timerEl = null, stateEl = null;
 
@@ -87,6 +91,19 @@ export function callView(s, deps) {
   }
   root.appendChild(ctrls);
 
+  const sinks = () => {
+    const els = [remoteAudio, remoteSink];
+    if (remoteVid) els.push(remoteVid);
+    return els;
+  };
+  const playAll = () => {
+    let any = false;
+    for (const el of sinks()) { try { el.muted = false; el.volume = 1; el.play(); } catch (e) {} if (!el.paused) any = true; }
+    if (any) sndHint.classList.add('hidden');
+    return any;
+  };
+  sndHint.onclick = () => { playAll(); };
+
   root._setRemote = (stream) => {
     const els = [remoteAudio, remoteSink];
     if (remoteVid) els.push(remoteVid);
@@ -99,6 +116,10 @@ export function callView(s, deps) {
         if (p && p.catch) p.catch(() => armRetry(el));
       } catch (e) {}
     }
+    setTimeout(() => {
+      const playing = sinks().some((el) => !el.paused && el.srcObject);
+      if (!playing) sndHint.classList.remove('hidden');
+    }, 1400);
   };
   root._setLocal = (stream) => {
     if (localVid) { localVid.srcObject = stream; localVid.play().catch(() => {}); }
