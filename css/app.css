@@ -737,3 +737,19 @@ body.has-content .brandwm{display:none}
 .sn-n{font-size:6px}
 .rg-note{overflow-wrap:anywhere}
 .rg-note{max-width:100%;padding-inline:16px;text-align:center}
+/* لودو */
+.ld-grid{display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);gap:1px;aspect-ratio:1;
+  width:100%;background:rgba(0,0,0,.35);border:2px solid rgba(247,208,98,.45);border-radius:18px;padding:4px;position:relative}
+.ld-c{background:rgba(38,16,68,.85);border-radius:3px}
+.ld-c.track{background:rgba(58,28,100,.9);border:1px solid rgba(247,208,98,.12)}
+.ld-c.start.p0{background:rgba(247,208,98,.55)}
+.ld-c.start.p1{background:rgba(99,214,138,.5)}
+.ld-c.home.p0{background:rgba(247,208,98,.3)}
+.ld-c.home.p1{background:rgba(99,214,138,.28)}
+.ld-base{background:color-mix(in srgb, var(--pc) 22%, rgba(20,7,37,.9));border:2px solid var(--pc);border-radius:12px}
+.ld-tok{display:grid;place-items:center;z-index:2}
+.ld-tok i{width:min(4.6vw,20px);height:min(4.6vw,20px);border-radius:50%;background:var(--pc);border:2px solid rgba(20,7,37,.75);box-shadow:0 2px 6px rgba(0,0,0,.5);display:block}
+.ld-tok.mine i{border-color:#fff}
+.ld-tok.pick{cursor:pointer;animation:ldPulse 1s ease-in-out infinite alternate}
+.ld-tok.done i{opacity:.75}
+@keyframes ldPulse{from{transform:scale(1)}to{transform:scale(1.18)}}
