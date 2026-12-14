@@ -510,6 +510,8 @@ body{
 #app{position:relative}
 .brandwm{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;padding-bottom:9vh;user-select:none}
 body.chat-open .brandwm{display:none}
+/* اللمة والكول: المحتوى في النص، فننزّل العلامة تحتيه في المساحة الفاضية */
+body.tab-lama .brandwm,body.tab-calls .brandwm{align-items:flex-end;padding-bottom:17vh}
 .brandwm .wm-art{width:min(78vw,330px);opacity:1;filter:drop-shadow(0 0 22px rgba(255,110,20,.26)) saturate(1.15)}
 .brandwm .wm-art svg{width:100%;height:auto;display:block}
 .shell{position:relative;z-index:1}
