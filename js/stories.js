@@ -77,6 +77,22 @@ function openListener(uid) {
   });
 }
 
+// قراءة طازة عند الطلب (الضغط على الحلقة أو بعد النشر) — مش بنستنى اللسنر
+export async function refresh() {
+  const owners = ownersToWatch();
+  const now = Date.now() + 120000;
+  if (!owners.length) { items = []; onChange(); return items; }
+  const q = FB.query(
+    FB.collection(FB.db, 'stories'),
+    FB.where('audience', 'array-contains', me.uid),
+    FB.where('expiresAt', '>', now)
+  );
+  const snap = await FB.getDocs(q);
+  items = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  onChange();
+  return items;
+}
+
 export function start(uid) {
   stop();
   me.uid = uid;
@@ -181,8 +197,11 @@ export function storiesBar(opts) {
   const plus = h('span', { class: 'st-plus', text: '+', title: 'ستوري جديد' });
   plus.addEventListener('click', (e) => { e.stopPropagation(); pickAndPost(opts); });
   const myTile = h('div', {
-    class: 'st-tile', onclick: () => {
-      if (mine.length) openViewer(map, me.uid, 0, true);
+    class: 'st-tile', onclick: async () => {
+      // بنقرا الطازة وقت الضغط: لو فيه حالة لسه ماوصلتش، الضغطة متضيعش
+      let now = mine;
+      try { await refresh(); now = byOwner()[me.uid] || []; } catch (e) { now = mine; }
+      if (now.length) openViewer(byOwner(), me.uid, 0, true);
       else pickAndPost(opts);
     }
   },
@@ -221,7 +240,7 @@ function pickAndPost(opts) {
     try {
       await postFromFile(file, opts.contacts);
       toast('الستوري اتنشر — هيتشاف 24 ساعة');
-      onChange();
+      try { await refresh(); } catch (e) { onChange(); }
     } catch (e) {
       const m = e && e.message;
       toast(m === 'no-audience' ? 'مفيش حد معتمد تشوف ستوريك' : m === 'too-big' ? 'الصورة كبيرة جدًا' : 'مش قادر أنشر الستوري');
