@@ -492,13 +492,24 @@ function sendPayload(peer, payload) {
   if (payload.sticker) extra.sticker = payload.sticker;
   if (media) extra.media = media;
   const hasExtra = Object.keys(extra).length > 0;
+  let settled = false;
   const fail = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(watchdog);
     DB.patchMsg(peer, tmp.mid, { state: 'failed' });
     toast(media ? 'الوسيط ماوصلش — اضغط الرسالة وجرّب تاني' : 'الرسالة ماوصلتش، جرّب تاني');
     if (chat && chat.pid() === peer) chat.sync();
     renderShell();
   };
-  const ok = () => { DB.patchMsg(peer, tmp.mid, { state: 'sent' }); };
+  const ok = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(watchdog);
+    DB.patchMsg(peer, tmp.mid, { state: 'sent' });
+  };
+  // لو الإرسال علّق (شبكة واقعة) منسيبش الرسالة «جاري الإرسال» للأبد
+  const watchdog = setTimeout(fail, 15000);
   if (c.isGroup) {
     FB.sendGroupMessage(c.gid, me.uid, tmp.text, hasExtra ? extra : null, me).then(ok).catch(fail);
   } else {
