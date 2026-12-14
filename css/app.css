@@ -893,3 +893,17 @@ body.has-content .brandwm{display:none}
 .roomview .sn-roll{background:linear-gradient(180deg,#F9DC8A,#E0AA39);color:#2A1206;font-weight:800}
 .roomview .sn-info{color:rgba(255,240,210,.78)}
 .roomview .rchat{background:rgba(20,8,42,.95);border:1px solid rgba(240,199,94,.35);border-radius:16px}
+/* شريط النتيجة والمؤقت */
+.rg-scorerow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;color:rgba(255,240,210,.8);margin-bottom:6px}
+.rg-round{background:rgba(255,255,255,.07);border:1px solid rgba(240,199,94,.35);border-radius:999px;padding:2px 10px;color:#F2CE6A}
+.rg-score{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg-scoren{font-weight:800;color:#FFE9AE;font-size:14px}
+.rg-colon{color:rgba(255,240,210,.5)}
+.rg-timer{display:flex;justify-content:center;margin-bottom:8px}
+.rg-tsec{
+  background:linear-gradient(180deg,#F9DC8A,#E0AA39);color:#2A1206;font-weight:800;font-size:20px;
+  border-radius:14px;padding:4px 18px;box-shadow:0 6px 18px rgba(224,170,57,.35);
+  font-variant-numeric:tabular-nums;
+}
+.rg-timer.warn .rg-tsec{background:linear-gradient(180deg,#F6A08F,#D9534F);color:#2A0A06;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}

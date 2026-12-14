@@ -40,7 +40,7 @@ function deal(n) {
   const board = [firstTile];
   hands[starter] = hands[starter].filter((t) => t !== firstTile);
   const passed = new Array(count).fill(false);
-  return { board, hands, stock, turn: (starter + 1) % count, passed, result: null, score: [0, 0], round: 1, n: count };
+  return { board, hands, stock, turn: (starter + 1) % count, passed, result: null, score: [0, 0], round: 1, n: count, turnStart: Date.now(), turnMs: 45000 };
 }
 
 function canPlay(state, tile) {
@@ -114,7 +114,7 @@ export default {
       const hands = s.hands.map((x) => x.slice());
       hands[seat].splice(idx, 1);
       const n = s.n || 2;
-      const next = Object.assign({}, s, { board, hands, passed: new Array(n).fill(false), turn: (seat + 1) % n });
+      const next = Object.assign({}, s, { board, hands, passed: new Array(n).fill(false), turn: (seat + 1) % n, turnStart: Date.now() });
       if (hands[seat].length === 0) return { state: finish(next, seat) };
       return { state: next };
     }
@@ -130,6 +130,24 @@ export default {
       return { state: next };
     }
 
+    if (action.t === 'timeout') {
+      const left = Math.max(0, (s.turnMs || 45000) - (Date.now() - (s.turnStart || Date.now())));
+      if (left > 1200) return { error: 'لسه في وقت، فاضل ' + Math.ceil(left / 1000) + ' ثانية' };
+      const n = s.n || 2;
+      const passed = s.passed.slice();
+      passed[s.turn] = true;
+      const next = Object.assign({}, s, { passed, turn: (s.turn + 1) % n, turnStart: Date.now() });
+      if (passed.every((x) => x)) {
+        const pipsPer = s.hands.map(handPips);
+        const low = Math.min(...pipsPer);
+        const lows = pipsPer.map((v, i) => (v === low ? i : -1)).filter((i) => i >= 0);
+        if (n === 4 && lows.length > 1 && new Set(lows.map((i) => teamOf(i, n))).size === 1) return { state: finish(next, lows[0], 'block') };
+        if (lows.length !== 1) return { state: Object.assign(next, { result: { draw: true, reason: 'block' } }) };
+        return { state: finish(next, lows[0], 'block') };
+      }
+      return { state: next };
+    }
+
     if (action.t === 'pass') {
       const playable = s.hands[seat].some((t) => canPlay(s, t));
       if (playable) return { error: 'عندك حجر ينفع' };
@@ -137,7 +155,7 @@ export default {
       const n = s.n || 2;
       const passed = s.passed.slice();
       passed[seat] = true;
-      const next = Object.assign({}, s, { passed, turn: (seat + 1) % n });
+      const next = Object.assign({}, s, { passed, turn: (seat + 1) % n, turnStart: Date.now() });
       if (passed.every((x) => x)) {
         const pipsPer = s.hands.map(handPips);
         const low = Math.min(...pipsPer);

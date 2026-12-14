@@ -481,11 +481,36 @@ export function roomView(deps) {
     const oppInfo = h('div', { class: 'ropp' });
     const hand = h('div', { class: 'rhand' });
     const row = h('div', { class: 'ract' });
+    const top = h('div', { class: 'rg-scorerow' },
+      h('span', { class: 'rg-round', text: 'جولة ' + (st.round || 1) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[seats[seat]] || 'أنت' }),
+      h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[seat] || 0) }),
+      h('span', { class: 'rg-colon', text: ':' }),
+      h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[1 - seat] || 0) }),
+      h('span', { class: 'rg-score', text: (room.names || {})[seats[1 - seat]] || 'الخصم' }));
+    const timer = h('div', { class: 'rg-timer' }, h('span', { class: 'rg-tsec', text: '0:45' }));
+    area.appendChild(top);
+    area.appendChild(timer);
     area.appendChild(board);
     area.appendChild(oppInfo);
     area.appendChild(hand);
     area.appendChild(row);
     requestAnimationFrame(() => { board.scrollLeft = board.scrollWidth; });
+
+    if (paintDomino._iv) clearInterval(paintDomino._iv);
+    const secEl = timer.querySelector('.rg-tsec');
+    const tick = () => {
+      if (!timer.isConnected) { clearInterval(paintDomino._iv); return; }
+      const left = Math.max(0, Math.round(((st.turnMs || 45000) - (Date.now() - (st.turnStart || Date.now()))) / 1000));
+      secEl.textContent = '0:' + String(left).padStart(2, '0');
+      timer.classList.toggle('warn', left <= 10);
+      if (left === 0) {
+        clearInterval(paintDomino._iv);
+        if (myTurn) doAct({ t: 'timeout' });
+      }
+    };
+    tick();
+    paintDomino._iv = setInterval(tick, 1000);
 
     const seats = room.seats || [];
     const others = st.hands.map((_, i) => i).filter((i) => i !== seat);
