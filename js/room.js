@@ -324,7 +324,11 @@ export function roomView(deps) {
     area.replaceChildren();
     area.appendChild(tawlaBoard(st, seat, (m) => doAct({ t: 'move', from: m.from, to: m.to, die: m.die })));
     const last = st.last;
-    area.appendChild(h('div', { class: 'sn-info', text: last && last.dice ? ('رمية ' + last.dice.join(' · ')) : (last && last.passed ? 'مفيش حركة، الدور عدّى' : 'ارم النرد عشان تبدأ') }));
+    const line = !last ? 'ارم النرد عشان تبدأ'
+      : last.doubled ? ('الخصم ضاعف — الكوب بقى ' + (st.cube || 2) + '×')
+      : last.dice ? (last.passed ? 'مفيش حركة، الدور عدّى' : ('رمية ' + last.dice.join(' · ')))
+      : ((last.killed ? 'ضربة! ' : 'آخر حركة: ') + (last.from === 'bar' ? 'من البار' : 'من ' + (Number(last.from) + 1)) + ' لـ ' + (last.to === 'off' ? 'خارج' : (Number(last.to) + 1)));
+    area.appendChild(h('div', { class: 'sn-info', text: line }));
     if (myTurn && !st.result) {
       if (st.moves && st.moves.length) {
         area.appendChild(h('div', { class: 'sn-info', text: 'باقي حركات: ' + st.moves.join(' · ') }));
