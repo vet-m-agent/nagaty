@@ -12,13 +12,14 @@ const EMBERS = [
   [360, 172, 2.7, -0.9], [408, 176, 2.1, -3.9], [458, 170, 2.5, -1.8],
   [508, 178, 1.9, -4.6], [552, 172, 2.3, -2.4]
 ];
+// الموضع في g الخارجي (attribute) والحركة في g الداخلي (CSS)
 function flame(x, y, s, d) {
-  return '<g class="fl" style="animation-delay:' + d + 's" transform="translate(' + x + ',' + y + ') scale(' + s + ')">' +
-    '<path d="M0 0 C-10 -16 -7 -33 0 -46 C7 -33 10 -16 0 0 Z" fill="url(#brandFlame)"/>' +
-    '<path d="M0 0 C-5 -10 -3 -19 0 -26 C3 -19 5 -10 0 0 Z" fill="#FFE9B8" opacity=".75"/></g>';
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="fl" style="animation-delay:' + d + 's">' +
+    '<path d="M0 0 C-11 -18 -8 -36 0 -50 C8 -36 11 -18 0 0 Z" fill="url(#brandFlame)"/>' +
+    '<path d="M0 0 C-5 -11 -3 -21 0 -29 C3 -21 5 -11 0 0 Z" fill="#FFE9B8" opacity=".8"/></g></g>';
 }
 function ember(x, y, r, d) {
-  return '<circle class="em" cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#FFB25A" style="animation-delay:' + d + 's"/>';
+  return '<g transform="translate(' + x + ',' + y + ')"><circle class="em" r="' + r + '" fill="#FFC070" style="animation-delay:' + d + 's"/></g>';
 }
 export const BRAND_SVG = '<svg viewBox="0 0 600 300" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
   '<defs>' +
