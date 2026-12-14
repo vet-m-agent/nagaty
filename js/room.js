@@ -521,19 +521,19 @@ export function roomView(deps) {
             h('span', { class: 'dm-sc', text: String(sc) }),
             h('span', { class: 'dm-tl', text: ((hh || []).length) + ' حجر' })))));
     });
+    const timer = h('div', { class: 'rg-timer dm-timer' }, h('span', { class: 'rg-tsec', text: '0:45' }));
     const hud = h('div', { class: 'dm-hud' },
       h('span', { class: 'dm-chip', text: 'جولة ' + (st.round || 1) }),
+      timer,
       h('span', { class: 'dm-chip gold', text: (st.score || [0, 0])[seat] + ' : ' + (st.score || [0, 0])[1 - seat] }),
       h('span', { class: 'dm-chip', text: 'مخزن ' + st.stock.length }));
-    const timer = h('div', { class: 'rg-timer dm-timer' }, h('span', { class: 'rg-tsec', text: '0:45' }));
     table.appendChild(seatRow);
     table.appendChild(board);
     table.appendChild(hand);
     table.appendChild(hud);
-    table.appendChild(timer);
     const quick = h('div', { class: 'dm-quick' });
-    for (const e of ['👍', '😂', '😮', '😡', '😢', '🔥', '🎉', '😅']) {
-      quick.appendChild(h('button', { class: 'dm-emo', text: e, onclick: () => { sendChat(code, uid, deps.myName(), e).catch(() => {}); toggleChat(); } }));
+    for (const e of ['برافو', 'هههه', 'يلا بينا', 'حرام', 'شكرًا', '؟؟', 'كدا تمام', 'استنى']) {
+      quick.appendChild(h('button', { class: 'dm-emo', text: e, onclick: () => { sendChat(code, uid, deps.myName(), e).catch(() => {}); if (chatBox.classList.contains('hidden')) toggleChat(); } }));
     }
     table.appendChild(quick);
     area.appendChild(table);
