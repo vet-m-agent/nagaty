@@ -154,9 +154,9 @@ export function roomView(deps) {
   root.appendChild(turnBar);
   root.appendChild(board);
   root.appendChild(oppInfo);
+  root.appendChild(chatBox);
   root.appendChild(hand);
   root.appendChild(acts);
-  root.appendChild(chatBox);
 
   function toggleChat() {
     chatBox.classList.toggle('hidden');
