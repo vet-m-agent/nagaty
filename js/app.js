@@ -532,6 +532,7 @@ function openChat(peer) {
       onBack: closeChat,
       onSend: sendText,
       onSticker: sendSticker,
+      onStickerImage: sendStickerImage,
       onAudio: sendAudio,
       onImage: sendImage,
       onRetry: retryMsg,
@@ -608,6 +609,11 @@ function sendSticker(peer, id) {
   sendPayload(peer, { sticker: id });
 }
 
+function sendStickerImage(peer, stk) {
+  if (!stk || !stk.img) return;
+  sendPayload(peer, { stk });
+}
+
 function sendAudio(peer, a) {
   if (!a || !a.b64) return;
   sendPayload(peer, { media: { kind: 'audio', mime: a.mime || 'audio/webm', dur: a.dur || 0, b64: a.b64 } });
@@ -620,6 +626,7 @@ function sendImage(peer, im) {
 
 function previewOf(payload) {
   const md = payload.media;
+  if (payload.stk) return '🎨 استيكر';
   if (md) return md.kind === 'audio' ? '🎤 رسالة صوتية' : '📷 صورة';
   if (payload.sticker) return (stickerById(payload.sticker) || {}).emoji || 'استيكر';
   return payload.text || '';
@@ -641,13 +648,14 @@ function sendPayload(peer, payload) {
   const preview = previewOf(payload);
   const tmp = {
     mid: 'tmp' + Date.now() + Math.floor(Math.random() * 1000),
-    text: payload.text || '', sticker: payload.sticker || '', media, payload,
+    text: payload.text || '', sticker: payload.sticker || '', media, stk: payload.stk || null, payload,
     ts: Date.now(), from: 'me', state: 'pending'
   };
   DB.addMsg(peer, tmp);
   c.last = { text: preview, sticker: payload.sticker || '', uid: me.uid, at: tmp.ts, name: me.name };
   const extra = {};
   if (payload.sticker) extra.sticker = payload.sticker;
+  if (payload.stk) extra.stk = payload.stk;
   if (media) extra.media = media;
   const hasExtra = Object.keys(extra).length > 0;
   let settled = false;

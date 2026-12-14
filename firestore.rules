@@ -67,6 +67,19 @@ service cloud.firestore {
       match /calls/{callId} {
         allow read, write: if isSelf(uid);
       }
+
+      // باكات الاستيكرات: صور وأصوات صاحب الحساب بس
+      match /stickerPacks/{packId} {
+        allow read, write: if isSelf(uid);
+
+        match /items/{itemId} {
+          allow read: if isSelf(uid);
+          allow delete: if isSelf(uid);
+          allow create, update: if isSelf(uid)
+            && request.resource.data.img is string
+            && request.resource.data.img.size() < 300000;
+        }
+      }
     }
 
     // كود المحادثة: بيتقرأ بالهاش بس، والكتابة لصاحبه
