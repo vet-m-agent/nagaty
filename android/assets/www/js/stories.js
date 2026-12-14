@@ -58,9 +58,11 @@ function openListener(uid) {
   // بنجيب ستوريات الناس اللي بينا وبينهم محادثة معتمدة دلوقتي (القواعد بتتأكد من ده عند كل قراءة)
   const owners = ownersToWatch();
   if (!owners.length) { items = []; onChange(); return; }
+  // بنسأل بالجمهور (audience) عشان القواعد تقدر تتحقق من الاستعلام نفسه،
+  // والقواعد لسه بتتأكد من المحادثة المعتمدة عند كل قراءة.
   const q = FB.query(
     FB.collection(FB.db, 'stories'),
-    FB.where('uid', 'in', owners.slice(0, 30)),
+    FB.where('audience', 'array-contains', me.uid),
     FB.where('expiresAt', '>', now)
   );
   unsub = FB.onSnapshot(q, (snap) => {
@@ -73,6 +75,22 @@ function openListener(uid) {
     tries++;
     if (tries <= 6) setTimeout(() => { if (!unsub && me.uid === uid) openListener(uid); }, 4000);
   });
+}
+
+// قراءة طازة عند الطلب (الضغط على الحلقة أو بعد النشر) — مش بنستنى اللسنر
+export async function refresh() {
+  const owners = ownersToWatch();
+  const now = Date.now() + 120000;
+  if (!owners.length) { items = []; onChange(); return items; }
+  const q = FB.query(
+    FB.collection(FB.db, 'stories'),
+    FB.where('audience', 'array-contains', me.uid),
+    FB.where('expiresAt', '>', now)
+  );
+  const snap = await FB.getDocs(q);
+  items = snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  onChange();
+  return items;
 }
 
 export function start(uid) {
@@ -119,6 +137,14 @@ export async function cleanupMine(uid) {
   } catch (e) {}
 }
 
+async function loadMedia(id) {
+  const d = await FB.getDoc(FB.doc(FB.db, 'stories', id, 'media', 'main'));
+  if (!d.exists || !d.exists()) throw new Error('gone');
+  const v = d.data() || {};
+  if (!v.b64) throw new Error('gone');
+  return v;
+}
+
 /* ---------- النشر ---------- */
 export async function postFromFile(file, contacts) {
   const im = await compressImage(file);
@@ -128,18 +154,22 @@ export async function postFromFile(file, contacts) {
   if (!aud.length) throw new Error('no-audience');
   const audience = aud.concat([me.uid]);
   const now = Date.now();
-  await FB.addDoc(FB.collection(FB.db, 'stories'), {
+  // المستند الأساسي بيانات بس (عشان استعلام الشريط يبقى مسموح بالقواعد)،
+  // والصورة في مستند فرعي قواعد قراءته بتتأكد من المحادثة المعتمدة في كل مرة.
+  const ref = await FB.addDoc(FB.collection(FB.db, 'stories'), {
     uid: me.uid,
     name: me.name || '',
     photo: me.photo || '',
-    b64: im.b64,
-    mime: 'image/jpeg',
     w: im.w || 0,
     h: im.h || 0,
     createdAt: now,
     expiresAt: now + STORY_TTL,
     viewers: {},
     audience
+  });
+  await FB.setDoc(FB.doc(FB.db, 'stories', ref.id, 'media', 'main'), {
+    b64: im.b64,
+    mime: 'image/jpeg'
   });
 }
 
@@ -167,15 +197,18 @@ export function storiesBar(opts) {
   const plus = h('span', { class: 'st-plus', text: '+', title: 'ستوري جديد' });
   plus.addEventListener('click', (e) => { e.stopPropagation(); pickAndPost(opts); });
   const myTile = h('div', {
-    class: 'st-tile', onclick: () => {
-      if (mine.length) openViewer(map, me.uid, 0, true);
+    class: 'st-tile', onclick: async () => {
+      // بنقرا الطازة وقت الضغط: لو فيه حالة لسه ماوصلتش، الضغطة متضيعش
+      let now = mine;
+      try { await refresh(); now = byOwner()[me.uid] || []; } catch (e) { now = mine; }
+      if (now.length) openViewer(byOwner(), me.uid, 0, true);
       else pickAndPost(opts);
     }
   },
     h('div', { class: 'st-ring' + (mine.length ? (mineNew ? ' new' : ' seen') : ' bare') },
       avatar(me.name, '', me.photo),
       plus),
-    h('div', { class: 'st-nm', text: 'ستوريك' }));
+    h('div', { class: 'st-nm', text: 'حالتك' }));
 
   bar.appendChild(myTile);
 
@@ -207,7 +240,8 @@ function pickAndPost(opts) {
     try {
       await postFromFile(file, opts.contacts);
       toast('الستوري اتنشر — هيتشاف 24 ساعة');
-      onChange();
+      try { await refresh(); } catch (e) { onChange(); }
+      setTimeout(onChange, 500);
     } catch (e) {
       const m = e && e.message;
       toast(m === 'no-audience' ? 'مفيش حد معتمد تشوف ستوريك' : m === 'too-big' ? 'الصورة كبيرة جدًا' : 'مش قادر أنشر الستوري');
@@ -263,7 +297,14 @@ export function openViewer(map, uid, startIdx, isMine) {
     if (isMine) kids.push(h('div', { class: 'vw', text: '👁 ' + viewers }));
     head.replaceChildren.apply(head, kids);
     counter.textContent = (idx + 1) + ' / ' + list.length;
-    imgWrap.replaceChildren(h('img', { src: 'data:' + (s.mime || 'image/jpeg') + ';base64,' + s.b64, alt: '' }));
+    imgWrap.replaceChildren(h('div', { class: 'st-load', text: '…' }));
+    loadMedia(s.id).then((m) => {
+      if (!viewerEl || list[idx] !== s) return;
+      imgWrap.replaceChildren(h('img', { src: 'data:' + (m.mime || 'image/jpeg') + ';base64,' + m.b64, alt: '' }));
+    }).catch(() => {
+      if (!viewerEl || list[idx] !== s) return;
+      imgWrap.replaceChildren(h('div', { class: 'st-load', text: 'مش متاح' }));
+    });
     if (!isMine) markViewed(s.id);
     startProgress();
     if (isMine) onChange();
