@@ -254,7 +254,7 @@ export function ChatScreen(deps) {
     const stick = list.scrollTop + list.clientHeight >= list.scrollHeight - 40;
     list.replaceChildren();
     list.appendChild(h('div', { class: 'sysline', text: deps.isGroup(pid)
-      ? 'الرسايل بتوصل لكل أعضاء الجروب اللي معاهم المفتاح.'
+      ? 'الرسايل بتوصل لكل أعضاء اللمّة بس — اللي برّه اللمّة مش بيشوفها.'
       : 'الرسايل بتوصل مشفّرة من جهازك لجهازه ومش بتتخزن على سيرفر.' }));
     let day = '';
     const today = new Date().toDateString();
