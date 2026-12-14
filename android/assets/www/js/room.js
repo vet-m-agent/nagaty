@@ -6,21 +6,37 @@ import dominoes from './games/dominoes.js';
 import xo from './xo.js';
 import snakes, { LADDERS, SNAKES, GOAL } from './snakes.js';
 import ludo, { DONE } from './ludo.js';
+import { Chess } from '../vendor/chess.js';
 import { ludoBoard } from './ludoboard.js';
+import tawla, { legalMoves as twMoves } from './tawla.js';
+import chess from './games/chess.js';
+import tarneeb from './tarneeb.js';
+import { tarneebBoard } from './tarneebboard.js';
+import { tawlaBoard } from './tawlaboard.js';
 
-const RULES = { dominoes, xo, snakes, ludo };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو' };
+const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
 const CHAT = (code) => collection(db, 'rooms', code, 'chat');
 
 // Firestore مش بيقبل مصفوفة جوه مصفوفة (إيد الدومينو) — بنخزّنها ككائن
-const pack = (s) => Object.assign({}, s, { hands: { 0: (s.hands && s.hands[0]) || [], 1: (s.hands && s.hands[1]) || [] } });
-const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || [], (s.hands && s.hands[1]) || []] });
+const pack = (s) => Object.assign({}, s, { hands: (s.hands || []).reduce((o, h, i) => { o[i] = h; return o; }, {}) });
+const unpack = (s) => {
+  const h = s.hands;
+  let hands;
+  if (Array.isArray(h)) hands = h;
+  else if (h && typeof h === 'object') hands = Object.keys(h).sort((a, b) => Number(a) - Number(b)).map((k) => h[k] || []);
+  else hands = [];
+  const n = s.n || Math.max(2, hands.length);
+  while (hands.length < n) hands.push([]);
+  return Object.assign({}, s, { hands, passed: Array.isArray(s.passed) ? s.passed : new Array(n).fill(false) });
+};
 
 // لودو كمان فيه مصفوفة جوه مصفوفة (قطع كل لاعب) — نفس الحل
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
+const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].fixedPlayers) || 2;
 const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
 const packState = (gid, s) => (gid === 'dominoes' ? pack(s) : gid === 'ludo' ? packL(s) : s);
 const unpackState = (gid, s) => (gid === 'dominoes' ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
@@ -32,7 +48,7 @@ export function newCode() {
   return s;
 }
 
-export async function createRoom(uid, name, gameId) {
+export async function createRoom(uid, name, gameId, opts) {
   const gid = RULES[gameId] ? gameId : 'dominoes';
   for (let i = 0; i < 5; i++) {
     const code = newCode();
@@ -40,7 +56,7 @@ export async function createRoom(uid, name, gameId) {
     const cur = await getDoc(ref);
     if (cur.exists()) continue;
     await setDoc(ref, {
-      gameId: gid, code, seats: [uid], names: { [uid]: name || 'لاعب' },
+      gameId: gid, code, seats: [uid], maxSeats: (opts && opts.seats) || maxSeatsOf(gid), names: { [uid]: name || 'لاعب' },
       state: null, version: 0, createdAt: Date.now(), updatedAt: Date.now(),
       seen: { [uid]: Date.now() }, host: uid
     });
@@ -58,7 +74,8 @@ export async function joinRoom(code, uid, name) {
   const d = cur.data();
   const seats = d.seats || [];
   if (seats.indexOf(uid) >= 0) return { ok: true, code: c, gameId: d.gameId };
-  if (seats.length >= 2) return { err: 'الغرفة مليانة بلاعبين' };
+  const max = d.maxSeats || maxSeatsOf(d.gameId);
+  if (seats.length >= max) return { err: 'الغرفة مليانة' };
   await updateDoc(ref, { seats: seats.concat([uid]), ['names.' + uid]: name || 'لاعب', ['seen.' + uid]: Date.now(), updatedAt: Date.now() });
   return { ok: true, code: c, gameId: d.gameId };
 }
@@ -73,10 +90,11 @@ async function dealIfReady(code, uid) {
     const d = await tx.get(ref);
     if (!d.exists()) return;
     const v = d.data();
-    if ((v.seats || []).length < 2 || v.state) return;
+    const need = v.maxSeats || maxSeatsOf(v.gameId);
+    if ((v.seats || []).length < need || v.state) return;
     if (v.seats[0] !== uid) return;
     const rules = RULES[v.gameId] || dominoes;
-    const st = rules.init();
+    const st = rules.init({ players: need });
     tx.update(ref, { state: packState(v.gameId, st), version: (v.version || 0) + 1, updatedAt: Date.now() });
   });
 }
@@ -215,28 +233,37 @@ export function roomView(deps) {
     curOpp = seats[1 - seat] || null;
     const oppName = curOpp ? ((room.names || {})[curOpp] || 'خصمك') : null;
     titleEl.textContent = GAME_NAMES[room.gameId] || 'لعبة';
-    chipEl.textContent = oppName ? ('#' + room.code + ' · ' + oppName) : ('#' + room.code + ' · مستني لاعب');
+    const need = room.maxSeats || maxSeatsOf(room.gameId);
+    chipEl.textContent = seats.length >= need ? ('#' + room.code + ' · ' + (seats.length > 2 ? (seats.length + ' لاعبين') : oppName))
+      : ('#' + room.code + ' · ' + seats.length + '/' + need);
     voiceBtn.classList.toggle('hidden', !curOpp);
 
     cards.replaceChildren();
-    cards.appendChild(playerCard(seat < 0 ? 0 : seat, true));
-    cards.appendChild(h('span', { class: 'rg-vs', text: 'VS' }));
-    cards.appendChild(playerCard(seat === 0 ? 1 : 0, false));
+    if (seats.length <= 2) {
+      cards.appendChild(playerCard(seat < 0 ? 0 : seat, true));
+      cards.appendChild(h('span', { class: 'rg-vs', text: 'VS' }));
+      cards.appendChild(playerCard(seat === 0 ? 1 : 0, false));
+    } else {
+      for (let i = 0; i < seats.length; i++) cards.appendChild(playerCard(i, i === seat));
+    }
 
     if (!room.state) {
-      pill.textContent = oppName ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' لصاحبك';
+      pill.textContent = seats.length >= (room.maxSeats || maxSeatsOf(room.gameId)) ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' للي معاك';
       area.replaceChildren();
       note.textContent = '';
       acts.replaceChildren();
       return;
     }
     const rules = rulesOf();
-    const st = room.state;
-    const myTurn = !st.result && st.turn === seat;
+    const st = unpackState(room.gameId, room.state);
+    const chessSide = room.gameId === 'chess' ? (new Chess(st.fen).turn() === 'w' ? 0 : 1) : -1;
+    const turnSeat = room.gameId === 'chess' ? chessSide : st.turn;
+    const myTurn = !st.result && turnSeat === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
+    const endTxt = st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
 
     pill.replaceChildren(h('span', { class: 'sp', text: '✦' }),
-      h('span', { text: st.result ? (st.result.draw ? 'تعادل' : nm(st.result.winner) + ' كسب الجولة') : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(st.turn)) }),
+      h('span', { text: endTxt }),
       h('span', { class: 'sp', text: '✦' }));
 
     acts.replaceChildren();
@@ -250,6 +277,9 @@ export function roomView(deps) {
     if (room.gameId === 'xo') paintXo(st, seat, myTurn);
     else if (room.gameId === 'snakes') paintSnakes(st, seat, myTurn);
     else if (room.gameId === 'ludo') paintLudo(st, seat, myTurn);
+    else if (room.gameId === 'tawla') paintTawla(st, seat, myTurn);
+    else if (room.gameId === 'chess') paintChess(st, seat, myTurn);
+    else if (room.gameId === 'tarneeb') paintTarneeb(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -316,6 +346,95 @@ export function roomView(deps) {
     note.textContent = 'في البيت ' + st.tokens[seat].filter((p) => p === -1).length + ' · خلّصت ' + st.tokens[seat].filter((p) => p === DONE).length;
   }
 
+  /* ---------- طرنيب ---------- */
+  function paintTarneeb(st, seat, myTurn) {
+    area.replaceChildren();
+    const nm = (room.seats || []).map((u, i) => (room.names || {})[u] || ('لاعب ' + (i + 1)));
+    area.appendChild(tarneebBoard(st, seat, myTurn, nm, (a) => doAct(a)));
+    const teamOf = (i) => i % 2;
+    note.textContent = 'فريقك ' + st.score[teamOf(seat)] + ' · الخصم ' + st.score[1 - teamOf(seat)] + ' · للفوز ٤١';
+  }
+
+  /* ---------- شطرنج ---------- */
+  const CH_GLYPH = { wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔', bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚' };
+  const CH_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  function fmtClock(ms) {
+    const t = Math.max(0, Math.round((ms || 0) / 1000));
+    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  }
+  function paintChess(st, seat, myTurn) {
+    area.replaceChildren();
+    const c = new Chess(st.fen);
+    const mySide = seat === 0 ? 'w' : 'b';
+    let sel = paintChess._sel || null;
+    if (sel) { const ok = c.moves({ square: sel, verbose: true }); if (!ok.length) { sel = null; paintChess._sel = null; } }
+    const targets = sel ? c.moves({ square: sel, verbose: true }) : [];
+    const board = h('div', { class: 'ch-board' });
+    const list = [];
+    c.board().forEach((row, r) => row.forEach((cell, i) => list.push({ sq: CH_FILES[i] + (8 - r), cell, dark: (r + i) % 2 === 1 })));
+    if (mySide === 'b') list.reverse();
+    list.forEach(({ sq, cell, dark }) => {
+      const cls = 'ch-sq ' + (dark ? 'dark' : 'light')
+        + (st.last && (st.last.from === sq || st.last.to === sq) ? ' last' : '')
+        + (sel === sq ? ' sel' : '')
+        + (targets.some((t) => t.to === sq) ? ' target' : '');
+      const b = h('button', { class: cls, 'data-sq': sq, onclick: () => {
+        if (!myTurn || st.result) return;
+        if (sel && targets.some((t) => t.to === sq)) {
+          const promo = targets.some((t) => t.to === sq && t.promotion);
+          paintChess._sel = null;
+          if (promo) {
+            acts.replaceChildren();
+            for (const pc of ['q', 'r', 'b', 'n']) {
+              acts.appendChild(h('button', { class: 'btn sm', text: { q: '♕ وزير', r: '♖ رخ', b: '♗ فيل', n: '♘ حصان' }[pc], onclick: () => doAct({ t: 'move', from: sel, to: sq, promotion: pc }) }));
+            }
+            return;
+          }
+          doAct({ t: 'move', from: sel, to: sq });
+          return;
+        }
+        if (cell && cell.color === mySide) { paintChess._sel = paintChess._sel === sq ? null : sq; paint(); return; }
+        paintChess._sel = null; paint();
+      } });
+      if (cell) b.appendChild(h('span', { class: 'ch-pc ' + cell.color, text: CH_GLYPH[cell.color + cell.type] || '' }));
+      board.appendChild(b);
+    });
+    area.appendChild(board);
+    const cl = st.clocks || [0, 0];
+    area.appendChild(h('div', { class: 'sn-info', text: 'ساعتك ' + fmtClock(cl[seat]) + ' · ساعة الخصم ' + fmtClock(cl[1 - seat]) }));
+    if (st.last && st.last.san) area.appendChild(h('div', { class: 'sn-info', text: 'آخر حركة: ' + st.last.san }));
+    if (c.inCheck() && !st.result) area.appendChild(h('div', { class: 'sn-info', text: 'كش!' }));
+    if (st.result) {
+      area.appendChild(h('button', { class: 'btn wide', text: 'ماتش جديد', onclick: () => doAct({ t: 'rematch' }) }));
+    }
+    note.textContent = 'أنت ' + (seat === 0 ? 'الأبيض' : 'الأسود') + ' · النتيجة ' + (st.score ? st.score[0] + ' : ' + st.score[1] : '0 : 0');
+  }
+
+  /* ---------- طاولة الزهر ---------- */
+  function paintTawla(st, seat, myTurn) {
+    area.replaceChildren();
+    area.appendChild(tawlaBoard(st, seat, (m) => doAct({ t: 'move', from: m.from, to: m.to, die: m.die })));
+    const last = st.last;
+    const line = !last ? 'ارم النرد عشان تبدأ'
+      : last.doubled ? ('الخصم ضاعف — الكوب بقى ' + (st.cube || 2) + '×')
+      : last.dice ? (last.passed ? 'مفيش حركة، الدور عدّى' : ('رمية ' + last.dice.join(' · ')))
+      : ((last.killed ? 'ضربة! ' : 'آخر حركة: ') + (last.from === 'bar' ? 'من البار' : 'من ' + (Number(last.from) + 1)) + ' لـ ' + (last.to === 'off' ? 'خارج' : (Number(last.to) + 1)));
+    area.appendChild(h('div', { class: 'sn-info', text: line }));
+    if (myTurn && !st.result) {
+      if (st.moves && st.moves.length) {
+        area.appendChild(h('div', { class: 'sn-info', text: 'باقي حركات: ' + st.moves.join(' · ') }));
+      } else {
+        area.appendChild(h('button', { class: 'btn wide sn-roll', onclick: () => doAct({ t: 'roll' }) },
+          h('span', { class: 'ci', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>' }),
+          h('span', { text: 'ارم النرد' })));
+        if (st.cubeOwner === -1 || st.cubeOwner === seat) {
+          area.appendChild(h('button', { class: 'btn line wide', text: 'مضاعفة (' + (st.cube || 1) + '× → ' + (st.cube || 1) * 2 + '×)', onclick: () => doAct({ t: 'double' }) }));
+        }
+      }
+    }
+    note.textContent = 'الكوب ' + (st.cube || 1) + '× · أنت ' + st.off[seat] + ' · الخصم ' + st.off[1 - seat];
+  }
+
   /* ---------- دومينو ---------- */
   function paintDomino(st, seat, myTurn) {
     area.replaceChildren();
@@ -331,7 +450,9 @@ export function roomView(deps) {
     requestAnimationFrame(() => { board.scrollLeft = board.scrollWidth; });
 
     const seats = room.seats || [];
-    oppInfo.textContent = 'إيد الخصم: ' + (st.hands[1 - seat] || []).length + ' حجر · المخزن: ' + st.stock.length;
+    const others = st.hands.map((_, i) => i).filter((i) => i !== seat);
+    const teamTxt = (st.n || 2) === 4 ? ((i) => (i % 2 === seat % 2 ? 'شريكك' : 'خصم')) : (() => 'خصم');
+    oppInfo.textContent = others.map((i) => ((room.names || {})[seats[i]] || ('لاعب ' + (i + 1))) + ' (' + teamTxt(i) + '): ' + ((st.hands[i] || []).length)).join(' · ') + ' · المخزن: ' + st.stock.length;
     const L = st.board[0].a, R = st.board[st.board.length - 1].b;
     const mine = st.hands[seat] || [];
     for (const t of mine) {
