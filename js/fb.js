@@ -249,7 +249,7 @@ export function watchGroupMessages(gid, cb) {
     const list = snap.docs.map((d) => {
       const v = d.data();
       return {
-        mid: d.id, uid: v.uid, text: v.text || '', sticker: v.sticker || '',
+        mid: d.id, uid: v.uid, text: v.text || '', sticker: v.sticker || '', media: v.media || null,
         name: v.name || '', photo: v.photo || '',
         ts: (v.ts && v.ts.toMillis) ? v.ts.toMillis() : (v.at || Date.now())
       };
