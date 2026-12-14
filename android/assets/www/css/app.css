@@ -730,3 +730,10 @@ body.has-content .brandwm{display:none}
 .rg-note{white-space:normal;line-height:1.5}
 .sn-roll{display:flex;align-items:center;justify-content:center;gap:8px}
 .sn-roll .ci svg{width:18px;height:18px;display:block}
+/* شبكة سلم وتعبان: مفيش خروج أفقي */
+.roomview{overflow-x:hidden}
+.sn-grid{width:100%;box-sizing:border-box}
+.sn-c{min-width:0;min-height:0;overflow:hidden}
+.sn-n{font-size:6px}
+.rg-note{overflow-wrap:anywhere}
+.rg-note{max-width:100%;padding-inline:16px;text-align:center}
