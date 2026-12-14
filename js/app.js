@@ -585,11 +585,13 @@ function openChat(peer) {
   // نقفل أي شاشة شات قديمة قبل ما نفتح، عشان مايتكدّسوش فوق بعض
   if (chat.alive()) { try { chat.close(); } catch (e) {} }
   chat.open(peer);
+  document.body.classList.add('chat-open');
   window.__chatId = c.chatId || '';
   renderShell();
 }
 
 function closeChat() {
+  document.body.classList.remove('chat-open');
   if (chat) chat.close();
   if (msgSub) { try { msgSub(); } catch (e) {} msgSub = null; }
   renderShell();
