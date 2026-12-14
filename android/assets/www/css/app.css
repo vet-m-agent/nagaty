@@ -506,22 +506,45 @@ body{
 .pick .box{width:24px;height:24px;border-radius:8px;border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
 .pick.on .box{background:#ff7a18;border-color:#ff7a18;color:#1a0d05}
 
-/* ===== خلفية العلامة 7amlagaa ورا كل تبويب ===== */
+/* ===== علامة 7amlagaa الحيّة ورا كل تبويب ===== */
 #app{position:relative}
-.wm{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;user-select:none}
-.wm .wm-txt{font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;font-weight:800;font-size:min(23vw,116px);line-height:1;
-  letter-spacing:-1.5px;color:rgba(255,198,120,.06);white-space:nowrap;text-align:center;
-  transform:rotate(-9deg);animation:wmfloat 24s ease-in-out infinite alternate}
-.wm .wm-fire{position:absolute;width:min(74vw,330px);height:min(74vw,330px);opacity:.055;filter:blur(.5px);
-  animation:wmflick 7s ease-in-out infinite alternate}
-.wm .wm-fire svg{width:100%;height:100%}
-@keyframes wmfloat{
-  from{transform:rotate(-9deg) translate3d(0,-3%,0) scale(1)}
-  to{transform:rotate(-5deg) translate3d(0,4%,0) scale(1.07)}
-}
-@keyframes wmflick{
-  from{opacity:.04;transform:translateY(2%) scale(.97)}
-  to{opacity:.075;transform:translateY(-2%) scale(1.04)}
-}
-@media (prefers-reduced-motion: reduce){ .wm .wm-txt,.wm .wm-fire{animation:none} }
+.wm{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12vh;user-select:none}
+.wm .wm-art{width:min(96vw,430px);opacity:1;filter:drop-shadow(0 0 22px rgba(255,110,20,.26)) saturate(1.15)}
+.wm .wm-art svg{width:100%;height:auto;display:block}
 .shell{position:relative;z-index:1}
+
+.wm svg .word{transform-box:fill-box;transform-origin:center bottom;animation:brandSway 13s ease-in-out infinite alternate}
+@keyframes brandSway{
+  0%{transform:translateY(2px) rotate(-1.8deg) scale(1)}
+  45%{transform:translateY(-5px) rotate(.6deg) scale(1.012)}
+  100%{transform:translateY(-9px) rotate(2.1deg) scale(1.02)}
+}
+.wm svg .fl{transform-box:fill-box;transform-origin:center bottom;animation:flameUp 1.9s ease-in-out infinite alternate}
+@keyframes flameUp{
+  0%{transform:scaleY(.7) scaleX(1.06) translateY(3px);opacity:.5}
+  55%{transform:scaleY(1.02) scaleX(.97) translateY(-1px);opacity:.85}
+  100%{transform:scaleY(1.16) scaleX(.9) translateY(-4px);opacity:1}
+}
+.wm svg .em{animation:emberUp 6.4s linear infinite;opacity:.9}
+@keyframes emberUp{
+  0%{transform:translateY(6px);opacity:0}
+  14%{opacity:.95}
+  70%{opacity:.55}
+  100%{transform:translateY(-140px);opacity:0}
+}
+.wm svg .glow{transform-box:fill-box;transform-origin:center;animation:breathe 5.6s ease-in-out infinite alternate}
+@keyframes breathe{
+  0%{opacity:.32;transform:scale(.95)}
+  100%{opacity:.72;transform:scale(1.06)}
+}
+
+/* العلامة جوه شاشة المحادثة كمان (تحت الرسايل، من غير أي لمس) */
+.screen>*{position:relative;z-index:1}
+.screen>.wm-in{position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:.85}
+.screen>.wm-in svg{width:min(92vw,410px);height:auto;opacity:.62}
+.verline{margin:14px 0 2px;text-align:center;font-size:11.5px;letter-spacing:.3px;color:var(--muted);direction:ltr}
+
+@media (prefers-reduced-motion: reduce){
+  .wm svg .word,.wm svg .fl,.wm svg .em,.wm svg .glow{animation:none !important}
+  .wm svg .glow{opacity:.5}
+}
