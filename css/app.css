@@ -652,3 +652,9 @@ body[data-theme="fire"] .msg.in{background:rgba(72,26,20,.88);border-color:rgba(
 .rcm em{font-size:10px;color:var(--muted);font-style:normal;margin-inline-start:6px}
 .rchat-inp{display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));align-items:center}
 .rchat-inp input{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:22px;padding:10px 14px;color:var(--ink);outline:none}
+/* ترتيب شاشة الغرفة: الطاولة فوق، الإيد تحت فوق الأزرار */
+.roomview{justify-content:flex-start}
+.roomview .rhand{margin-top:auto;background:rgba(0,0,0,.18);border-top:1px solid var(--line)}
+.roomview .rboard{flex:0 0 auto}
+.roomview .ract{flex:0 0 auto;background:transparent}
+.rhand .dm-t{transition:transform .12s ease, box-shadow .12s ease}
