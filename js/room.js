@@ -5,6 +5,11 @@ import { h, ICON, toast, fmtTime } from './ui.js';
 import dominoes from './games/dominoes.js';
 
 const ROOM = (code) => doc(db, 'rooms', code);
+
+// Firestore مش بيقبل مصفوفة جوه مصفوفة، وإيد اللاعبين [[..],[..]] —
+// فبنخزّنها ككائن {0:..,1:..} وبترجع مصفوفة عند القراءة.
+const pack = (s) => Object.assign({}, s, { hands: { 0: (s.hands && s.hands[0]) || [], 1: (s.hands && s.hands[1]) || [] } });
+const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || [], (s.hands && s.hands[1]) || []] });
 const CHAT = (code) => collection(db, 'rooms', code, 'chat');
 
 export function newCode() {
@@ -58,7 +63,7 @@ async function dealIfReady(code, uid) {
     if ((v.seats || []).length < 2 || v.state) return;
     if (v.seats[0] !== uid) return;
     const st = dominoes.init();
-    tx.update(ref, { state: st, version: (v.version || 0) + 1, updatedAt: Date.now() });
+    tx.update(ref, { state: pack(st), version: (v.version || 0) + 1, updatedAt: Date.now() });
   });
 }
 
@@ -73,9 +78,9 @@ export async function act(code, uid, action) {
       const seat = seats.indexOf(uid);
       if (seat < 0) throw new Error('انت مش في الغرفة');
       if (!v.state) throw new Error('اللعبة لسه مجهزة');
-      const res = dominoes.apply(v.state, action, seat);
+      const res = dominoes.apply(unpack(v.state), action, seat);
       if (res.error) throw new Error(res.error);
-      tx.update(ref, { state: res.state, version: (v.version || 0) + 1, updatedAt: Date.now(), last: { uid, ts: Date.now() } });
+      tx.update(ref, { state: pack(res.state), version: (v.version || 0) + 1, updatedAt: Date.now(), last: { uid, ts: Date.now() } });
     });
     return { ok: true };
   } catch (e) {
