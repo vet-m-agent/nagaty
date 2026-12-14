@@ -663,3 +663,5 @@ body[data-theme="fire"] .msg.in{background:rgba(72,26,20,.88);border-color:rgba(
 .roomview .rboard .dm-t.hz{width:86px;height:58px}
 .roomview .rboard .dm-t .dh{padding:2px}
 .roomview .rhand{padding:10px 12px 12px;min-height:104px}
+/* الطاولة والإيد من الشمال لليمين عشان ترتيب الأحجار يطابق الشاشة */
+.roomview .rboard,.roomview .rhand,.roomview .dm-t{direction:ltr}
