@@ -21,6 +21,23 @@ service cloud.firestore {
     function groupDoc(gid) {
       return get(/databases/$(database)/documents/groups/$(gid)).data;
     }
+    // ستوري: الصلاحية بتتحسب وقت القراءة من المحادثة المعتمدة الحالية
+    function chatIdFor(a, b) {
+      return a < b ? 'c_' + a + '_' + b : 'c_' + b + '_' + a;
+    }
+    function approvedChatWith(otherUid) {
+      let c = get(/databases/$(database)/documents/chats/$(chatIdFor(request.auth.uid, otherUid)));
+      return c != null
+        && request.auth.uid in c.data.members
+        && (!('state' in c.data) || c.data.state == 'approved');
+    }
+    function storyLive() {
+      return resource.data.expiresAt > request.time.toMillis();
+    }
+    function canReadStory() {
+      return signedIn() && storyLive()
+        && (request.auth.uid == resource.data.uid || approvedChatWith(resource.data.uid));
+    }
     function groupApproved(gid) {
       // جروب قديم مالوش status => كل الأعضاء معتمدين
       return signedIn()
@@ -78,6 +95,10 @@ service cloud.firestore {
               (resource.data.state == 'approved'
                 && request.resource.data.state == 'approved')
             ))
+          // أي طرف يقدر يفك الارتباط: approved -> rejected
+          || (resource.data.state == 'approved'
+            && request.resource.data.state == 'rejected'
+            && request.auth.uid in resource.data.members)
         );
       allow delete: if false;
 
@@ -156,13 +177,8 @@ service cloud.firestore {
 
     // ستوري: صور بتختفي بعد 24 ساعة، والجمهور بس اللي في audience
     match /stories/{storyId} {
-      allow get: if signedIn()
-        && (resource == null || (
-             request.auth.uid in resource.data.audience
-             && resource.data.expiresAt > request.time.toMillis()));
-      allow list: if signedIn()
-        && request.auth.uid in resource.data.audience
-        && resource.data.expiresAt > request.time.toMillis();
+      allow get: if signedIn() && (resource == null || canReadStory());
+      allow list: if signedIn() && canReadStory();
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.auth.uid in request.resource.data.audience
@@ -175,8 +191,8 @@ service cloud.firestore {
       // المشاهد بيسجل نفسه هو بس
       allow update: if signedIn()
         && request.auth.uid != resource.data.uid
-        && request.auth.uid in resource.data.audience
-        && resource.data.expiresAt > request.time.toMillis()
+        && approvedChatWith(resource.data.uid)
+        && storyLive()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewers'])
         && request.resource.data.viewers.diff(resource.data.viewers).affectedKeys().hasOnly([request.auth.uid]);
       // صاحبها يمسحها، وأي حد يقدر يمسح اللي انتهى

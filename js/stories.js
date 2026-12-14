@@ -55,9 +55,12 @@ let tries = 0;
 function openListener(uid) {
   // بنسأل عن اللي لسه فاضل له دقيقتين على الأقل، عشان مفيش مستند منتهي يرجع ويكسر الاستعلام
   const now = Date.now() + 120000;
+  // بنجيب ستوريات الناس اللي بينا وبينهم محادثة معتمدة دلوقتي (القواعد بتتأكد من ده عند كل قراءة)
+  const owners = ownersToWatch();
+  if (!owners.length) { items = []; onChange(); return; }
   const q = FB.query(
     FB.collection(FB.db, 'stories'),
-    FB.where('audience', 'array-contains', uid),
+    FB.where('uid', 'in', owners.slice(0, 30)),
     FB.where('expiresAt', '>', now)
   );
   unsub = FB.onSnapshot(q, (snap) => {
@@ -79,6 +82,21 @@ export function start(uid) {
   openListener(uid);
   cleanupMine(uid);
   tick = setInterval(() => onChange(), 60000);
+}
+
+let contacts = [];
+
+export function setContacts(list) {
+  const next = (list || []).filter(Boolean).slice(0, 29);
+  if (next.join(',') === contacts.join(',')) return;
+  contacts = next;
+  if (me.uid) { tries = 0; openListener(me.uid); }
+}
+
+function ownersToWatch() {
+  const out = [me.uid];
+  for (const u of contacts) if (u && out.indexOf(u) < 0) out.push(u);
+  return out.slice(0, 30);
 }
 
 export function stop() {
@@ -188,7 +206,7 @@ function pickAndPost(opts) {
     toast('بننشر الستوري…');
     try {
       await postFromFile(file, opts.contacts);
-      toast('الستوري اتنشر — هيفضل 24 ساعة');
+      toast('الستوري اتنشر — هيتشاف 24 ساعة');
       onChange();
     } catch (e) {
       const m = e && e.message;

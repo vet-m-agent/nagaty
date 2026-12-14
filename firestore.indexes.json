@@ -5,8 +5,8 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
-          "fieldPath": "audience",
-          "arrayConfig": "CONTAINS"
+          "fieldPath": "uid",
+          "order": "ASCENDING"
         },
         {
           "fieldPath": "expiresAt",

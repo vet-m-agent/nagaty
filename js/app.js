@@ -116,6 +116,7 @@ function startApp() {
   groupsSub = FB.watchGroups(me.uid, (list) => { applyGroups(list); });
   Stories.init({ me, onChange: () => { if (!chat || !chat.alive()) renderShell(); } });
   Stories.start(me.uid);
+  Stories.setContacts(approvedDmPeers());
 }
 
 function applyGroups(list) {
@@ -136,6 +137,12 @@ function applyGroups(list) {
   }
   renderShell();
   if (chat && chat.alive()) chat.sync();
+}
+
+function approvedDmPeers() {
+  return DB.chatList()
+    .filter((c) => !c.isGroup && (c.state === 'approved' || (c.msgs && c.msgs.length)))
+    .map((c) => c.id);
 }
 
 function applyChats(list) {
@@ -174,6 +181,7 @@ function applyChats(list) {
     const c = DB.state().chats[id];
     if (!c.isGroup && !alive[id]) delete DB.state().chats[id];
   }
+  Stories.setContacts(approvedDmPeers());
   renderShell();
   if (chat && chat.alive()) chat.sync();
 }
