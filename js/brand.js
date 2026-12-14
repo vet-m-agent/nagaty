@@ -44,3 +44,12 @@ export const BRAND_SVG = '<svg viewBox="0 0 600 300" aria-hidden="true" preserve
   '</g>' +
   EMBERS.map((e) => ember(e[0], e[1], e[2], e[3])).join('') +
   '</svg>';
+
+// نسخة بمعرّفات فريدة (عشان لما تتحط مرتين في الصفحة التدرّجات ماتتضاربش)
+export function brandMark(id) {
+  const k = String(id || 'x');
+  return BRAND_SVG
+    .replace(/brandGold/g, 'brandGold' + k)
+    .replace(/brandFlame/g, 'brandFlame' + k)
+    .replace(/brandGlow/g, 'brandGlow' + k);
+}
