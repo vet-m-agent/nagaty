@@ -510,9 +510,10 @@ body{
 #app{position:relative}
 .wm{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;user-select:none}
 .wm .wm-txt{font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;font-weight:800;font-size:min(23vw,116px);line-height:1;
-  letter-spacing:-1.5px;color:rgba(255,198,120,.06);white-space:nowrap;text-align:center;
+  letter-spacing:-2px;color:rgba(255,198,120,.17);white-space:nowrap;text-align:center;
+  text-shadow:0 0 26px rgba(255,120,30,.22);
   transform:rotate(-9deg);animation:wmfloat 24s ease-in-out infinite alternate}
-.wm .wm-fire{position:absolute;width:min(74vw,330px);height:min(74vw,330px);opacity:.055;filter:blur(.5px);
+.wm .wm-fire{position:absolute;width:min(88vw,400px);height:min(88vw,400px);opacity:.11;filter:blur(.5px);
   animation:wmflick 7s ease-in-out infinite alternate}
 .wm .wm-fire svg{width:100%;height:100%}
 @keyframes wmfloat{
@@ -520,8 +521,18 @@ body{
   to{transform:rotate(-5deg) translate3d(0,4%,0) scale(1.07)}
 }
 @keyframes wmflick{
-  from{opacity:.04;transform:translateY(2%) scale(.97)}
-  to{opacity:.075;transform:translateY(-2%) scale(1.04)}
+  from{opacity:.08;transform:translateY(2%) scale(.97)}
+  to{opacity:.14;transform:translateY(-2%) scale(1.04)}
 }
 @media (prefers-reduced-motion: reduce){ .wm .wm-txt,.wm .wm-fire{animation:none} }
 .shell{position:relative;z-index:1}
+
+/* العلامة جوه شاشة المحادثة كمان (تحت الرسايل، من غير أي لمس) */
+.screen::before{content:'7amlagaa';position:absolute;inset:0;z-index:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Baloo Bhaijaan 2','Tajawal',sans-serif;font-weight:800;font-size:min(29vw,150px);letter-spacing:-2px;
+  color:rgba(255,198,120,.13);text-shadow:0 0 24px rgba(255,120,30,.18);
+  transform:rotate(-9deg);animation:wmfloat 26s ease-in-out infinite alternate}
+.screen>*{position:relative;z-index:1}
+@media (prefers-reduced-motion: reduce){ .screen::before{animation:none} }
+.verline{margin:14px 0 2px;text-align:center;font-size:11.5px;letter-spacing:.3px;color:var(--muted);direction:ltr}

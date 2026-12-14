@@ -9,6 +9,7 @@ import { callView } from './call.js';
 import { gameView } from './gamesview.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import * as Stories from './stories.js';
+import { VERSION, BUILD } from './version.js';
 
 const app = document.getElementById('app');
 let me = { uid: '', name: '', code: '', email: '', photo: '' };
@@ -942,6 +943,7 @@ function cardSheet() {
   box.appendChild(h('div', { class: 'code-box', text: me.code || '—' }));
   box.appendChild(h('div', { class: 'note', text: 'ابعت الكود ده للي عايز يكلمك. من غيره محدش يقدر يفتح محادثة معاك.' }));
   box.appendChild(h('button', { class: 'btn wide', text: 'انسخ الكود', onclick: () => copyText(me.code || '') }));
+  box.appendChild(h('div', { class: 'verline', text: '7amlagaa · نسخة ' + VERSION + ' · بناء ' + BUILD }));
   box.appendChild(h('button', { class: 'btn line wide', text: 'تسجيل خروج', onclick: async () => { s.remove(); await FB.signOut(FB.auth); } }));
   app.appendChild(s);
 }
@@ -997,6 +999,7 @@ function settingsSheet() {
   for (const d of dec) box.appendChild(h('div', { class: 'list-line' }, h('span', { text: d.name || 'طرف' })));
   if (dec.length) box.appendChild(h('button', { class: 'btn line sm', text: 'امسح الطلبات المرفوضة', onclick: () => { DB.clearDeclined(); s.remove(); settingsSheet(); } }));
   box.appendChild(h('div', { class: 'note', text: 'الرسايل بتتخزن في حسابك على Firebase ومحدش غيرك وغير الطرف التاني يقدر يقراها. المكالمات P2P مشفّرة.' }));
+  box.appendChild(h('div', { class: 'verline', text: '7amlagaa · نسخة ' + VERSION + ' · بناء ' + BUILD }));
   box.appendChild(h('button', { class: 'btn line wide', text: 'بطاقتي', onclick: () => { s.remove(); cardSheet(); } }));
   app.appendChild(s);
 }
