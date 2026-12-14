@@ -7,9 +7,11 @@ import xo from './xo.js';
 import snakes, { LADDERS, SNAKES, GOAL } from './snakes.js';
 import ludo, { DONE } from './ludo.js';
 import { ludoBoard } from './ludoboard.js';
+import tawla, { legalMoves as twMoves } from './tawla.js';
+import { tawlaBoard } from './tawlaboard.js';
 
-const RULES = { dominoes, xo, snakes, ludo };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو' };
+const RULES = { dominoes, xo, snakes, ludo, tawla };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -250,6 +252,7 @@ export function roomView(deps) {
     if (room.gameId === 'xo') paintXo(st, seat, myTurn);
     else if (room.gameId === 'snakes') paintSnakes(st, seat, myTurn);
     else if (room.gameId === 'ludo') paintLudo(st, seat, myTurn);
+    else if (room.gameId === 'tawla') paintTawla(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -314,6 +317,27 @@ export function roomView(deps) {
       }
     }
     note.textContent = 'في البيت ' + st.tokens[seat].filter((p) => p === -1).length + ' · خلّصت ' + st.tokens[seat].filter((p) => p === DONE).length;
+  }
+
+  /* ---------- طاولة الزهر ---------- */
+  function paintTawla(st, seat, myTurn) {
+    area.replaceChildren();
+    area.appendChild(tawlaBoard(st, seat, (m) => doAct({ t: 'move', from: m.from, to: m.to, die: m.die })));
+    const last = st.last;
+    area.appendChild(h('div', { class: 'sn-info', text: last && last.dice ? ('رمية ' + last.dice.join(' · ')) : (last && last.passed ? 'مفيش حركة، الدور عدّى' : 'ارم النرد عشان تبدأ') }));
+    if (myTurn && !st.result) {
+      if (st.moves && st.moves.length) {
+        area.appendChild(h('div', { class: 'sn-info', text: 'باقي حركات: ' + st.moves.join(' · ') }));
+      } else {
+        area.appendChild(h('button', { class: 'btn wide sn-roll', onclick: () => doAct({ t: 'roll' }) },
+          h('span', { class: 'ci', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>' }),
+          h('span', { text: 'ارم النرد' })));
+        if (st.cubeOwner === -1 || st.cubeOwner === seat) {
+          area.appendChild(h('button', { class: 'btn line wide', text: 'مضاعفة (' + (st.cube || 1) + '× → ' + (st.cube || 1) * 2 + '×)', onclick: () => doAct({ t: 'double' }) }));
+        }
+      }
+    }
+    note.textContent = 'الكوب ' + (st.cube || 1) + '× · أنت ' + st.off[seat] + ' · الخصم ' + st.off[1 - seat];
   }
 
   /* ---------- دومينو ---------- */

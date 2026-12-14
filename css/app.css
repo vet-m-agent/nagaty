@@ -753,3 +753,24 @@ body.has-content .brandwm{display:none}
 .ld-tok.pick{cursor:pointer;animation:ldPulse 1s ease-in-out infinite alternate}
 .ld-tok.done i{opacity:.75}
 @keyframes ldPulse{from{transform:scale(1)}to{transform:scale(1.18)}}
+/* طاولة الزهر */
+.tw-wrap{display:flex;flex-direction:column;gap:6px;background:rgba(0,0,0,.28);border:2px solid rgba(247,208,98,.4);border-radius:16px;padding:8px}
+.tw-row{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.tw-pt{position:relative;min-height:64px;border-radius:6px;background:rgba(45,18,78,.7);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:2px}
+.tw-pt.live{box-shadow:inset 0 0 0 1px rgba(247,208,98,.7)}
+.tw-no{position:absolute;top:1px;font-size:7px;color:rgba(248,241,231,.45)}
+.tw-stack{display:flex;flex-direction:column-reverse;align-items:center;gap:1px;padding-bottom:2px}
+.tw-stack.up{flex-direction:column}
+.tw-stack.can{cursor:pointer;outline:2px solid rgba(247,208,98,.8);border-radius:6px}
+.tw-ch{width:min(2.6vw,12px);height:min(2.6vw,12px);border-radius:50%;display:block;border:1px solid rgba(0,0,0,.5)}
+.tw-ch.p0{background:#F7D062}
+.tw-ch.p1{background:#63D68A}
+.tw-more{font-size:8px;color:#FFF3D8}
+.tw-mid{display:flex;align-items:center;justify-content:space-between;padding:2px 4px;font-size:11px;color:var(--muted)}
+.tw-bar b,.tw-off b{display:inline-block;min-width:16px;text-align:center;border-radius:6px;padding:0 4px;margin-inline-start:4px}
+.tw-bar b.p0,.tw-off b.p0{background:rgba(247,208,98,.25);color:#F7D062}
+.tw-bar b.p1,.tw-off b.p1{background:rgba(99,214,138,.25);color:#63D68A}
+.tw-dice{display:flex;gap:4px}
+.tw-die{width:24px;height:24px;border-radius:6px;background:#FFF3D8;color:#2A0F12;font-weight:800;display:grid;place-items:center;font-size:13px}
+.tw-pick{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0}
+.tw-baract{display:flex;gap:6px;flex-wrap:wrap}

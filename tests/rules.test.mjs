@@ -3,6 +3,7 @@ import xo from '../js/xo.js';
 import snakes, { LADDERS, SNAKES, GOAL } from '../js/snakes.js';
 import dominoes from '../js/games/dominoes.js';
 import ludo, { DONE, START, SAFE } from '../js/ludo.js';
+import tawla, { CHECKERS, legalMoves, allHome } from '../js/tawla.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✔', name); } else { fail++; console.log('  ✘', name, extra === undefined ? '' : JSON.stringify(extra)); } };
@@ -168,6 +169,56 @@ console.log('لودو (فردي)');
   ok('تجاوز النهاية بالرقم يترفض', !!over.error, over.error);
   const afterEnd = ludo.apply(wq.state, { t: 'roll' }, 1);
   ok('مفيش لعب بعد نهاية الجولة', !!afterEnd.error, afterEnd.error);
+}
+
+console.log('طاولة الزهر');
+{
+  const s = tawla.init(99);
+  const total = (seat) => s.points.reduce((n, v) => n + (seat === 0 ? Math.max(0, v) : Math.max(0, -v)), 0);
+  ok('١٥ قطعة لكل لاعب', total(0) === CHECKERS && total(1) === CHECKERS, [total(0), total(1)]);
+  ok('الدور للأول ومفيش نرد لسه', s.turn === 0 && !s.moves.length);
+  const badTurn = tawla.apply(s, { t: 'roll' }, 1);
+  ok('اللي مش دوره مبيرميش', !!badTurn.error, badTurn.error);
+  const noRoll = tawla.apply(s, { t: 'move', from: 5, to: 4, die: 1 }, 0);
+  ok('الحركة قبل الرمي تترفض', !!noRoll.error, noRoll.error);
+  const r = tawla.apply(s, { t: 'roll' }, 0);
+  ok('الرمي بيدي نرد وحركات', !r.error && r.state.dice.length === 2 && r.state.moves.length >= 2, r.error);
+  const st = r.state;
+  const legal = legalMoves(st, 0);
+  ok('فيه حركات قانونية في البداية', legal.length > 0, legal.length);
+  const first = legal[0];
+  const wrongDie = tawla.apply(st, { t: 'move', from: first.from, to: first.to, die: (first.die === 1 ? 2 : 1) }, 0);
+  ok('الحركة برقم مش في إيدك تترفض', !!wrongDie.error, wrongDie.error);
+  const okMove = tawla.apply(st, { t: 'move', from: first.from, to: first.to, die: first.die }, 0);
+  ok('الحركة القانونية بتتنفذ', !okMove.error, okMove.error);
+  // قطعة واحدة على البار = مينفعش نحرك من غيرها
+  const barState = Object.assign({}, st, { bar: [1, 0], moves: [3, 5] });
+  const fromBoard = tawla.apply(barState, { t: 'move', from: 5, to: 2, die: 3 }, 0);
+  ok('مع قطعة على البار مفيش حركة من البورد', !!fromBoard.error, fromBoard.error);
+  const barMoves = legalMoves(barState, 0);
+  ok('البار بس هو اللي بيتحرك', barMoves.length > 0 && barMoves.every((m) => m.from === 'bar'), barMoves);
+  // القفل: نقطة عليها قطعتين للخصم
+  const blocked = Object.assign({}, st, { points: st.points.slice(), moves: [1] });
+  blocked.points[4] = -2; // الخصم واقف على ٤
+  const intoBlocked = tawla.apply(blocked, { t: 'move', from: 5, to: 4, die: 1 }, 0);
+  ok('الحركة على نقطة مقفولة تترفض', !!intoBlocked.error, intoBlocked.error);
+  // الخروج من البيت
+  const homeState = Object.assign({}, tawla.init(5), { points: new Array(24).fill(0), bar: [0, 0], moves: [4], rolled: true });
+  homeState.points[3] = 15;
+  ok('كل القطع في البيت', allHome(homeState, 0) === true);
+  const off = tawla.apply(homeState, { t: 'move', from: 3, to: 'off', die: 4 }, 0);
+  ok('الخروج من البيت شغال', !off.error && off.state.off[0] === 1, off.error);
+  // الفوز
+  const winState = Object.assign({}, tawla.init(7), { points: new Array(24).fill(0), moves: [1], rolled: true, off: [14, 3] });
+  winState.points[0] = 1;
+  const win = tawla.apply(winState, { t: 'move', from: 0, to: 'off', die: 1 }, 0);
+  ok('خروج آخر قطعة = فوز', !win.error && win.state.result && win.state.result.winner === 0, win.error);
+  ok('النقاط بتتحسب بالكوب', !win.error && win.state.wins[0] >= 1, win.error ? 0 : win.state.wins);
+  const afterEnd = tawla.apply(win.state, { t: 'roll' }, 1);
+  ok('مفيش لعب بعد نهاية الجولة', !!afterEnd.error, afterEnd.error);
+  // المضاعفة
+  const dbl = tawla.apply(tawla.init(3), { t: 'double' }, 0);
+  ok('المضاعفة بتضاعف الكوب', !dbl.error && dbl.state.cube === 2, dbl.error);
 }
 
 console.log('\nالنتيجة: ' + pass + ' نجح، ' + fail + ' فشل');
