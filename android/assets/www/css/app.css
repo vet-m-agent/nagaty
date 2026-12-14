@@ -942,3 +942,20 @@ body.has-content .brandwm{display:none}
 .roomview .rg-acts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .roomview .rg-acts .rg-btn{flex:0 0 auto !important;width:auto !important;min-width:0;padding:8px 16px;border-radius:999px;font-size:12px}
 .roomview .rg-leave{max-width:240px;margin:6px auto 0}
+/* دومينو: بانلات اللاعبين + سلسلة متعرجة + شات سريع */
+.dm-panels{display:flex;gap:6px;justify-content:space-between;margin-bottom:6px;position:relative;z-index:2}
+.dm-panel{flex:1;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:5px 7px;min-width:0}
+.dm-panel.me{border-color:#F2CE6A;background:rgba(0,0,0,.42)}
+.dm-panel.team .dm-av{background:radial-gradient(circle at 35% 30%,#BFF3D3,#4FBF7C)}
+.dm-pinfo{min-width:0;flex:1}
+.dm-prow{display:flex;justify-content:space-between;gap:4px;font-size:9px;color:#DDEEDF}
+.dm-sc{background:linear-gradient(180deg,#F9DC8A,#E0AA39);color:#2A1206;font-weight:800;border-radius:8px;padding:0 6px}
+.dm-tl{opacity:.9}
+.dm-table .rboard{flex-direction:column;gap:3px}
+.dm-crow{display:flex;gap:3px;justify-content:center;align-items:center}
+.dm-crow.rev{flex-direction:row-reverse}
+.dm-quick{display:flex;gap:4px;justify-content:center;margin-top:6px;position:relative;z-index:2}
+.dm-emo{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:10px;font-size:15px;line-height:1;padding:4px 6px;cursor:pointer}
+.dm-timer{position:static;transform:none;margin:0}
+.dm-hud{align-items:center}
+.dm-emo{font-family:inherit;font-size:11px;font-weight:700;color:#EAF7EE;padding:5px 8px}
