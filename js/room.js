@@ -358,11 +358,11 @@ export function roomView(deps) {
     if (sel) { const ok = c.moves({ square: sel, verbose: true }); if (!ok.length) { sel = null; paintChess._sel = null; } }
     const targets = sel ? c.moves({ square: sel, verbose: true }) : [];
     const board = h('div', { class: 'ch-board' });
-    let rows = c.board();
-    if (mySide === 'b') rows = rows.slice().reverse().map((r) => r.slice().reverse());
-    rows.forEach((row, r) => row.forEach((cell, i) => {
-      const sq = CH_FILES[i] + (8 - r);
-      const cls = 'ch-sq ' + ((r + i) % 2 === 1 ? 'dark' : 'light')
+    const list = [];
+    c.board().forEach((row, r) => row.forEach((cell, i) => list.push({ sq: CH_FILES[i] + (8 - r), cell, dark: (r + i) % 2 === 1 })));
+    if (mySide === 'b') list.reverse();
+    list.forEach(({ sq, cell, dark }) => {
+      const cls = 'ch-sq ' + (dark ? 'dark' : 'light')
         + (st.last && (st.last.from === sq || st.last.to === sq) ? ' last' : '')
         + (sel === sq ? ' sel' : '')
         + (targets.some((t) => t.to === sq) ? ' target' : '');
@@ -386,7 +386,7 @@ export function roomView(deps) {
       } });
       if (cell) b.appendChild(h('span', { class: 'ch-pc ' + cell.color, text: CH_GLYPH[cell.color + cell.type] || '' }));
       board.appendChild(b);
-    }));
+    });
     area.appendChild(board);
     const cl = st.clocks || [0, 0];
     area.appendChild(h('div', { class: 'sn-info', text: 'ساعتك ' + fmtClock(cl[seat]) + ' · ساعة الخصم ' + fmtClock(cl[1 - seat]) }));
