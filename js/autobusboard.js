@@ -17,7 +17,12 @@ export function autobusBoard(st, seat, names, act, myTurn) {
       else inp.addEventListener('change', () => act({ t: 'answer', cat: i, text: inp.value }));
       wrap.appendChild(h('div', { class: 'ab-row' }, h('span', { class: 'ab-cat', text: cat }), inp));
     });
-    if (!st.locked[seat]) wrap.appendChild(h('button', { class: 'btn wide', text: 'سلّم إجاباتك', onclick: () => act({ t: 'submit' }) }));
+    if (!st.locked[seat]) {
+      wrap.appendChild(h('button', { class: 'btn wide', text: 'سلّم إجاباتك', onclick: () => {
+        const vals = [...wrap.querySelectorAll('.ab-inp')].map((x) => x.value);
+        act({ t: 'submit', answers: vals });
+      } }));
+    }
     else if (left === 0) wrap.appendChild(h('button', { class: 'btn line wide', text: 'اقفل الجولة', onclick: () => act({ t: 'close' }) }));
     const waiting = st.locked.map((l, i) => (l ? null : names[i] || ('لاعب ' + (i + 1)))).filter(Boolean);
     if (waiting.length) wrap.appendChild(h('div', { class: 'sn-info', text: 'مستني: ' + waiting.join(' · ') }));

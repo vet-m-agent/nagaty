@@ -67,7 +67,11 @@ export default {
       if (s.phase !== 'play') return { error: 'الجولة خلصت' };
       const locked = s.locked.slice();
       locked[seat] = true;
-      const next = Object.assign({}, s, { locked });
+      let answers = s.answers;
+      if (Array.isArray(action.answers) && action.answers.length === CATS.length) {
+        answers = s.answers.map((row, i) => (i === seat ? action.answers.map((t) => String(t || '').slice(0, 24)) : row));
+      }
+      const next = Object.assign({}, s, { locked, answers });
       if (locked.every((x) => x)) return { state: this.score(next) };
       return { state: next };
     }

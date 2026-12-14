@@ -274,7 +274,9 @@ export function roomView(deps) {
     const turnSeat = room.gameId === 'chess' ? chessSide : st.turn;
     const myTurn = !st.result && turnSeat === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
-    const endTxt = st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
+    const endTxt = room.gameId === 'autobus'
+      ? (st.result ? (st.result.tie ? 'تعادل' : nm(st.result.winner) + ' كسب') : ('جولة ' + st.round + ' · حرف ' + st.letter))
+      : st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
 
     pill.replaceChildren(h('span', { class: 'sp', text: '✦' }),
       h('span', { text: endTxt }),
