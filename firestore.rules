@@ -211,7 +211,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       allow create: if signedIn()
-        && request.resource.data.gameId in ['dominoes', 'xo', 'snakes', 'ludo', 'tawla', 'chess', 'tarneeb']
+        && request.resource.data.gameId in ['dominoes', 'xo', 'snakes', 'ludo', 'tawla', 'chess', 'tarneeb', 'autobus']
         && request.resource.data.seats.size() == 1
         && request.resource.data.seats[0] == request.auth.uid;
       allow update: if signedIn() && (

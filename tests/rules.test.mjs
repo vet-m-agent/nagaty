@@ -6,6 +6,7 @@ import ludo, { DONE, START, SAFE } from '../js/ludo.js';
 import tawla, { CHECKERS, legalMoves, allHome } from '../js/tawla.js';
 import chess from '../js/games/chess.js';
 import tarneeb from '../js/tarneeb.js';
+import autobus, { CATS as ABCATS, PTS as ABPTS, ROUNDS as ABROUNDS } from '../js/autobus.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✔', name); } else { fail++; console.log('  ✘', name, extra === undefined ? '' : JSON.stringify(extra)); } };
@@ -320,6 +321,36 @@ console.log('طرنيب');
   const near = Object.assign({}, fake, { score: [0, 35], tricks: [4, 9] });
   const win = tarneeb.apply(near, { t: 'play', card: { r: 9, s: 'H' } }, 3).state;
   ok('الوصول لـ٤١ بيخلص الماتش', win.result && win.result.winner === 1, JSON.stringify(win.result));
+}
+
+console.log('أتوبيس كومبليت');
+{
+  const s0 = autobus.init({ players: 3 });
+  ok('٣ لاعبين و٥ فئات', s0.n === 3 && s0.answers.length === 3 && s0.answers[0].length === 5, s0.answers.map((r) => r.length));
+  ok('فيه حرف للجولة', typeof s0.letter === 'string' && s0.letter.length === 1, s0.letter);
+  const letter = s0.letter;
+  let st = s0;
+  for (let i = 0; i < 5; i++) st = autobus.apply(st, { t: 'answer', cat: i, text: letter + 'تجربة' }, 0).state;
+  ok('الإجابات بتتسجل', st.answers[0].every((a) => a === letter + 'تجربة'), st.answers[0]);
+  st = autobus.apply(st, { t: 'submit' }, 0).state;
+  const afterLock = autobus.apply(st, { t: 'answer', cat: 0, text: 'تاني' }, 0);
+  ok('بعد التسليم مينفعش تعدل', !!afterLock.error, afterLock.error);
+  st = autobus.apply(st, { t: 'answer', cat: 0, text: 'غلط' }, 1).state;
+  st = autobus.apply(st, { t: 'submit' }, 1).state;
+  st = autobus.apply(st, { t: 'submit' }, 2).state;
+  ok('التسليم الكامل بيحسب النقاط', st.phase === 'result', st.phase);
+  ok('٧ نقط لكل إجابة صح والحرف الغلط صفر', st.scores[0] === 5 * ABPTS && st.scores[1] === 0, st.scores);
+  const early = autobus.apply(Object.assign({}, s0, { phase: 'play', roundStart: Date.now() }), { t: 'close' }, 0);
+  ok('مينفعش تقفل الجولة قبل الوقت', !!early.error, early.error);
+  let g = s0;
+  for (let r = 1; r <= ABROUNDS; r++) {
+    for (let p = 0; p < 3; p++) g = autobus.apply(g, { t: 'submit' }, p).state;
+    if (r < ABROUNDS) g = autobus.apply(g, { t: 'next' }, 0).state;
+  }
+  ok('بعد ٥ جولات الماتش يخلص', g.phase === 'done' && !!g.result, g.phase);
+  ok('الحروف مختلفة في كل جولة', new Set(g.used).size === g.used.length, g.used);
+  const nextAfterEnd = autobus.apply(g, { t: 'next' }, 0);
+  ok('مفيش جولة زيادة', !!nextAfterEnd.error, nextAfterEnd.error);
 }
 
 console.log('\nالنتيجة: ' + pass + ' نجح، ' + fail + ' فشل');
