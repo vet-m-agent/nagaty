@@ -1,4 +1,4 @@
-const CACHE = 'nagaty-v121';
+const CACHE = 'nagaty-v122';
 const SHELL = [
   './', './index.html', './css/fonts.css', './css/app.css', './js/app.js', './js/fb.js', './js/rtc.js', './js/store.js', './js/games.js', './js/ui.js', './js/chat.js', './js/call.js', './js/media.js', './js/stories.js', './js/stickpacks.js', './js/theme.js', './js/room.js', './js/xo.js', './js/snakes.js', './js/ludo.js', './js/ludoboard.js', './js/tawla.js', './js/tawlaboard.js', './js/tarneeb.js', './js/tarneebboard.js', './js/autobus.js', './js/autobusboard.js', './js/jasees.js', './js/jaseesboard.js', './js/gamesview.js',
   './js/games/xo.js', './js/games/dominoes.js', './js/games/snakes.js', './js/games/ludo.js', './js/games/chess.js',

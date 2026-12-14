@@ -483,11 +483,11 @@ export function roomView(deps) {
     const row = h('div', { class: 'ract' });
     const top = h('div', { class: 'rg-scorerow' },
       h('span', { class: 'rg-round', text: 'جولة ' + (st.round || 1) }),
-      h('span', { class: 'rg-score', text: (room.names || {})[seats[seat]] || 'أنت' }),
+      h('span', { class: 'rg-score', text: (room.names || {})[(room.seats || [])[seat]] || 'أنت' }),
       h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[seat] || 0) }),
       h('span', { class: 'rg-colon', text: ':' }),
       h('span', { class: 'rg-scoren', text: String((st.score || [0, 0])[1 - seat] || 0) }),
-      h('span', { class: 'rg-score', text: (room.names || {})[seats[1 - seat]] || 'الخصم' }));
+      h('span', { class: 'rg-score', text: (room.names || {})[(room.seats || [])[1 - seat]] || 'الخصم' }));
     const timer = h('div', { class: 'rg-timer' }, h('span', { class: 'rg-tsec', text: '0:45' }));
     area.appendChild(top);
     area.appendChild(timer);
