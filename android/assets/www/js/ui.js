@@ -92,6 +92,8 @@ export const ICON = {
   trash: svg('<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/>'),
   ban: svg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
   smile: svg('<circle cx="12" cy="12" r="8.6"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><path d="M9 9.6h.01M15 9.6h.01"/>'),
+  sticker: svg('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v8.6L14.1 20H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 14h-4.4A1.6 1.6 0 0 0 14 15.6V20"/><path d="M8.8 10.4h.01M15.2 10.4h.01M9.4 13.2a3.4 3.4 0 0 0 5.2 0"/>'),
+  speaker: svg('<path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/><path d="M15 9.2a4.2 4.2 0 0 1 0 5.6"/><path d="M17.8 6.6a8 8 0 0 1 0 10.8"/>'),
   users: svg('<circle cx="9" cy="8.5" r="3.2"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0"/><path d="M16.2 6.2a3 3 0 0 1 0 5.6M17.6 14.4a5.6 5.6 0 0 1 3.6 5.1"/>'),
   camera: svg('<path d="M4 8.5h3l1.4-2h7.2l1.4 2h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.4"/>'),
   flame: svg('<path d="M12 3c3 5 7 7 7 12a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3-1-3 0-6 1-8z" fill="currentColor" stroke="none"/>'),

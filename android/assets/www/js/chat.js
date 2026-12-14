@@ -4,10 +4,12 @@ import * as DB from './store.js';
 import { brandMark } from './brand.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import { Recorder, MAX_AUDIO_SEC, MAX_B64, b64Of, compressImage } from './media.js';
+import { stickerPanel, playStickerAudio } from './stickpacks.js';
 
 export function ChatScreen(deps) {
   let root = null, list = null, inp = null, sendBtn = null, subEl = null, pid = null, tray = null, trayBtn = null, nameEl = null;
   let micBtn = null, imgBtn = null, recBar = null, recTime = null, cancelBtn = null, inpWrap = null;
+  let stkBtn = null, stkPanel = null;
   let rec = null, recTimer = null;
   let player = null, playerBtn = null, playerFill = null;
 
@@ -37,9 +39,12 @@ export function ChatScreen(deps) {
         h('span', { class: 'em', text: s.emoji })));
     }
 
+    stkBtn = h('button', { class: 'iconbtn stkbtn', html: ICON.sticker, title: 'استيكرات', onclick: () => toggleStk() });
+    stkPanel = stickerPanel(DB.state().me.uid, (stk) => { hideStk(); deps.onStickerImage(pid, stk); sync(); });
+
     const bar = DB.isBlocked(pid)
       ? h('div', { class: 'composer' }, h('div', { class: 'inp', style: 'justify-content:center;color:#ffb4bd', text: 'محظور' }))
-      : h('div', { class: 'composer' }, trayBtn, inpWrap, recBar, micBtn, imgBtn, cancelBtn, sendBtn);
+      : h('div', { class: 'composer' }, trayBtn, stkBtn, inpWrap, recBar, micBtn, imgBtn, cancelBtn, sendBtn);
 
     const head = grp
       ? h('div', { class: 'hdr' },
@@ -65,10 +70,22 @@ export function ChatScreen(deps) {
         h('button', { class: 'iconbtn', html: ICON.ban, onclick: () => deps.onMenu(pid) })
       );
 
-    return h('div', { class: 'screen' }, h('div', { class: 'wm-in', html: brandMark('B') }), head, list, tray, bar);
+    return h('div', { class: 'screen' }, h('div', { class: 'wm-in', html: brandMark('B') }), head, list, tray, stkPanel, bar);
   }
 
+  function toggleStk() {
+    if (!stkPanel) return;
+    if (stkPanel.__isOpen()) { hideStk(); return; }
+    hideTray();
+    stkBtn.classList.add('on');
+    stkPanel.__open().then(() => { if (list) list.scrollTop = list.scrollHeight; });
+  }
+  function hideStk() {
+    if (stkPanel) stkPanel.__close();
+    if (stkBtn) stkBtn.classList.remove('on');
+  }
   function toggleTray() {
+    hideStk();
     const hidden = tray.classList.toggle('hidden');
     trayBtn.classList.toggle('on', !hidden);
     if (!hidden) requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
@@ -211,6 +228,13 @@ export function ChatScreen(deps) {
     return img;
   }
 
+  function stickerBubble(stk) {
+    const img = h('img', { class: 'stkmsg-img', src: 'data:' + (stk.mime || 'image/webp') + ';base64,' + stk.img, alt: 'استيكر' });
+    const box = h('div', { class: 'stkmsg' }, img, stk.aud ? h('span', { class: 'stk-snd', html: ICON.speaker }) : null);
+    if (stk.aud) box.addEventListener('click', () => playStickerAudio(stk.aud));
+    return box;
+  }
+
   function bubble(m) {
     const out = m.from === 'me';
     const meta = h('div', { class: 'meta' }, h('span', { text: fmtTime(m.ts) }));
@@ -222,7 +246,8 @@ export function ChatScreen(deps) {
     const st = m.sticker ? stickerById(m.sticker) : null;
     let body;
     let cls = '';
-    if (m.media && m.media.kind === 'image' && m.media.b64) { body = imageBubble(m.media); cls = ' pic'; }
+    if (m.stk && m.stk.img) { body = stickerBubble(m.stk); cls = ' stkimg'; }
+    else if (m.media && m.media.kind === 'image' && m.media.b64) { body = imageBubble(m.media); cls = ' pic'; }
     else if (m.media && m.media.kind === 'audio' && m.media.b64) { body = audioBubble(m.media); cls = ' audmsg'; }
     else if (st) { body = h('div', { class: 'sticker', text: st.emoji, title: st.label, onclick: () => playStickerSound(m.sticker) }); cls = ' stk'; }
     else if (m.media) body = h('div', { class: 'fbmsg', text: 'وسيط مش مدعوم' });
