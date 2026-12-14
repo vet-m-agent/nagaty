@@ -1,5 +1,8 @@
 import { h } from './ui.js';
 
+// مسودة الإجابات: بتفضل موجودة لو الشاشة اترسمت تاني
+let draft = { key: '', vals: [] };
+
 export function autobusBoard(st, seat, names, act, myTurn) {
   const wrap = h('div', { class: 'ab-wrap' });
   wrap.appendChild(h('div', { class: 'ab-head' },
@@ -11,15 +14,18 @@ export function autobusBoard(st, seat, names, act, myTurn) {
 
   if (st.phase === 'play') {
     const mine = st.answers[seat] || [];
+    const key = st.round + ':' + seat + ':' + (st.letter || '');
+    if (draft.key !== key) draft = { key, vals: mine.slice() };
     st.cats.forEach((cat, i) => {
-      const inp = h('input', { type: 'text', class: 'ab-inp', value: mine[i] || '', placeholder: cat + ' بـ' + st.letter, autocomplete: 'off', maxlength: '24' });
+      const inp = h('input', { type: 'text', class: 'ab-inp', value: draft.vals[i] || '', placeholder: cat + ' بـ' + st.letter, autocomplete: 'off', maxlength: '24' });
       if (st.locked[seat]) inp.disabled = true;
-      else inp.addEventListener('change', () => act({ t: 'answer', cat: i, text: inp.value }));
+      else inp.addEventListener('input', () => { draft.vals[i] = inp.value; });
       wrap.appendChild(h('div', { class: 'ab-row' }, h('span', { class: 'ab-cat', text: cat }), inp));
     });
     if (!st.locked[seat]) {
       wrap.appendChild(h('button', { class: 'btn wide', text: 'سلّم إجاباتك', onclick: () => {
         const vals = [...wrap.querySelectorAll('.ab-inp')].map((x) => x.value);
+        draft.vals = vals.slice();
         act({ t: 'submit', answers: vals });
       } }));
     }
