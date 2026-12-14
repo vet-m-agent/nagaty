@@ -300,7 +300,8 @@ export function openViewer(map, uid, startIdx, isMine) {
     imgWrap.replaceChildren(h('div', { class: 'st-load', text: '…' }));
     loadMedia(s.id).then((m) => {
       if (!viewerEl || list[idx] !== s) return;
-      imgWrap.replaceChildren(h('img', { src: 'data:' + (m.mime || 'image/jpeg') + ';base64,' + m.b64, alt: '' }));
+      const src = String(m.b64).startsWith('data:') ? m.b64 : 'data:' + (m.mime || 'image/jpeg') + ';base64,' + m.b64;
+      imgWrap.replaceChildren(h('img', { src, alt: '' }));
     }).catch(() => {
       if (!viewerEl || list[idx] !== s) return;
       imgWrap.replaceChildren(h('div', { class: 'st-load', text: 'مش متاح' }));
