@@ -8,6 +8,7 @@ import { ChatScreen } from './chat.js';
 import { callView } from './call.js';
 import { gameView } from './gamesview.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
+import { THEMES, getTheme, setTheme, applyTheme } from './theme.js';
 import * as Stories from './stories.js';
 import { VERSION, BUILD } from './version.js';
 import { brandMark } from './brand.js';
@@ -113,6 +114,7 @@ function watermark() {
 
 function startApp() {
   applyLang();
+  applyTheme();
   app.replaceChildren();
   app.appendChild(watermark());
   shell = h('div', { class: 'shell' });
@@ -845,7 +847,23 @@ async function getMedia(video) {
   }
 }
 
+// فتح مسار الصوت في المتصفح (بيده يتقفل لو الصفحة اتحملت من غير دوس)
+let audioCtx = null;
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+
+function callAudio(on) {
+  try { if (window.AndroidCallAudio && window.AndroidCallAudio[on ? 'start' : 'stop']) window.AndroidCallAudio[on ? 'start' : 'stop'](); } catch (e) {}
+}
+
 function paintCall() {
+  callAudio(!!(call && call.state !== 'ringing' && call.state !== 'ended'));
   if (callEl) { callEl.remove(); callEl = null; }
   if (callTick) { clearInterval(callTick); callTick = null; }
   if (!call) { renderShell(); return; }
@@ -867,6 +885,7 @@ function paintCall() {
 
 async function startCall(peer, video) {
   if (call) { toast('فيه مكالمة شغالة'); return; }
+  unlockAudio();
   if (DB.isBlocked(peer)) { toast('محظور'); return; }
   const r = rtcFor(peer);
   if (!r) { toast('افتح المحادثة الأول'); return; }
@@ -880,6 +899,7 @@ async function startCall(peer, video) {
 
 async function acceptCall() {
   if (!call || !call.sdp) return;
+  unlockAudio();
   const stream = await getMedia(call.video);
   if (!stream) { endCall('failed'); return; }
   call.stream = stream;
@@ -893,6 +913,7 @@ function endCall(reason) {
   if (!call) return;
   const c = call;
   call = null;
+  callAudio(false);
   const r = rtcs[c.peer];
   if (r) r.endCall(true);
   try { if (c.stream) c.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
@@ -1001,6 +1022,22 @@ function settingsSheet() {
   box.appendChild(h('div', { class: 'setrow' },
     h('div', { class: 'lb' }, t('set.lang'), h('small', { text: t('set.lang.hint') })),
     h('div', { class: 'seg' }, arB, enB)));
+  // خلفية الشات
+  const sw = h('div', { class: 'swatches' });
+  const paintSw = () => {
+    sw.replaceChildren();
+    for (const t of THEMES) {
+      const b = h('button', { class: 'swatch sw-' + t.id + (getTheme() === t.id ? ' on' : ''), title: t.name },
+        h('span', { class: 'sw-dot' }), h('span', { class: 'sw-nm', text: t.name }));
+      b.onclick = () => { setTheme(t.id); paintSw(); };
+      sw.appendChild(b);
+    }
+  };
+  paintSw();
+  box.appendChild(h('div', { class: 'setrow' },
+    h('div', { class: 'lb' }, 'خلفية الشات', h('small', { text: 'بتتغير فورًا، والاختيار محفوظ على جهازك.' })),
+    sw));
+
   const b1 = h('button', { class: 'segbtn' + (DB.setting('approveNew') ? '' : ' on'), text: 'بالكود بس' });
   const b2 = h('button', { class: 'segbtn' + (DB.setting('approveNew') ? ' on' : ''), text: 'بالكود + موافقتي' });
   b1.onclick = () => { DB.setSetting('approveNew', false); b1.classList.add('on'); b2.classList.remove('on'); };

@@ -15,8 +15,23 @@ export function callView(s, deps) {
   };
 
   // عنصر صوت دائم للطرف التاني (المكالمات الصوتية معندها فيديو، وiOS محتاج عنصر وسائط)
-  const remoteAudio = h('audio', { autoplay: '', playsinline: '', 'webkit-playsinline': '' });
+  const remoteAudio = h('audio', { class: 'sink-a', autoplay: '', playsinline: '', 'webkit-playsinline': '' });
+  // بعض نسخ WebView بتسمع الصوت من عنصر فيديو بس، فبنحط الاتنين
+  const remoteSink = h('video', { class: 'sink', autoplay: '', playsinline: '', 'webkit-playsinline': '' });
   root.appendChild(remoteAudio);
+  root.appendChild(remoteSink);
+
+  function tryPlay(el) {
+    try { el.muted = false; el.volume = 1; const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  function armRetry(el) {
+    const once = () => {
+      tryPlay(el);
+      ['pointerdown', 'touchstart', 'click'].forEach((ev) => document.removeEventListener(ev, once, true));
+    };
+    ['pointerdown', 'touchstart', 'click'].forEach((ev) => document.addEventListener(ev, once, true));
+    setTimeout(() => tryPlay(el), 900);
+  }
 
   let remoteVid = null, localVid = null;
   let timerEl = null, stateEl = null;
@@ -73,8 +88,17 @@ export function callView(s, deps) {
   root.appendChild(ctrls);
 
   root._setRemote = (stream) => {
-    try { remoteAudio.srcObject = stream; remoteAudio.play().catch(() => {}); } catch (e) {}
-    if (remoteVid) { remoteVid.srcObject = stream; remoteVid.play().catch(() => {}); }
+    const els = [remoteAudio, remoteSink];
+    if (remoteVid) els.push(remoteVid);
+    for (const el of els) {
+      try {
+        if (el.srcObject !== stream) el.srcObject = stream;
+        el.muted = false;
+        el.volume = 1;
+        const p = el.play();
+        if (p && p.catch) p.catch(() => armRetry(el));
+      } catch (e) {}
+    }
   };
   root._setLocal = (stream) => {
     if (localVid) { localVid.srcObject = stream; localVid.play().catch(() => {}); }

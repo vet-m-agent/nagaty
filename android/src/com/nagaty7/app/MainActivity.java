@@ -3,12 +3,17 @@ package com.nagaty7.app;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -60,6 +65,64 @@ public class MainActivity extends Activity {
       else return null;
     }
     return give.isEmpty() ? null : give.toArray(new String[0]);
+  }
+
+  /* ---------- صوت المكالمة ----------
+     الـWebView مش بيحطّ الأندرويد في وضع المكالمة، فالصوت بيفضل على مسار
+     الميديا العادي وساعات يطلع صامت أو من السماعة الغلط. الدالة دي بتظبط
+     AudioManager (MODE_IN_COMMUNICATION + سبيكر + فوكس) وقت المكالمة بس. */
+  private AudioManager audioMgr() { return (AudioManager) getSystemService(Context.AUDIO_SERVICE); }
+
+  private Object focusReq = null;
+
+  private void callAudioStart() {
+    AudioManager a = audioMgr();
+    if (a == null) return;
+    try {
+      if (Build.VERSION.SDK_INT >= 26) {
+        AudioAttributes attrs = new AudioAttributes.Builder()
+          .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+          .build();
+        AudioFocusRequest fr = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+          .setAudioAttributes(attrs)
+          .setAcceptsDelayedFocusGain(false)
+          .build();
+        focusReq = fr;
+        a.requestAudioFocus(fr);
+      } else {
+        a.requestAudioFocus(null, AudioManager.STREAM_VOICE_CALL, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+      }
+      a.setMode(AudioManager.MODE_IN_COMMUNICATION);
+      a.setSpeakerphoneOn(true);
+      a.setMicrophoneMute(false);
+    } catch (Throwable t) { }
+  }
+
+  private void callAudioStop() {
+    AudioManager a = audioMgr();
+    if (a == null) return;
+    try {
+      if (Build.VERSION.SDK_INT >= 26 && focusReq instanceof AudioFocusRequest) {
+        a.abandonAudioFocusRequest((AudioFocusRequest) focusReq);
+      } else {
+        a.abandonAudioFocus(null);
+      }
+      a.setSpeakerphoneOn(false);
+      a.setMode(AudioManager.MODE_NORMAL);
+    } catch (Throwable t) { }
+    focusReq = null;
+  }
+
+  public class CallAudio {
+    @JavascriptInterface
+    public void start() {
+      runOnUiThread(new Runnable() { public void run() { callAudioStart(); } });
+    }
+    @JavascriptInterface
+    public void stop() {
+      runOnUiThread(new Runnable() { public void run() { callAudioStop(); } });
+    }
   }
 
   private void handlePermissionRequest(PermissionRequest r) {
@@ -168,6 +231,7 @@ public class MainActivity extends Activity {
         });
       }
     });
+    web.addJavascriptInterface(new CallAudio(), "AndroidCallAudio");
     web.setWebViewClient(new WebViewClient() {
       @Override
       public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
@@ -236,6 +300,19 @@ public class MainActivity extends Activity {
       return;
     }
     super.onActivityResult(req, res, data);
+  }
+
+  @Override
+  protected void onDestroy() {
+    callAudioStop();
+    if (web != null) { try { web.destroy(); } catch (Throwable ignored) { } web = null; }
+    super.onDestroy();
+  }
+
+  @Override
+  protected void onPause() {
+    callAudioStop();
+    super.onPause();
   }
 
   @Override
