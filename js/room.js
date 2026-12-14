@@ -19,6 +19,12 @@ const CHAT = (code) => collection(db, 'rooms', code, 'chat');
 const pack = (s) => Object.assign({}, s, { hands: { 0: (s.hands && s.hands[0]) || [], 1: (s.hands && s.hands[1]) || [] } });
 const unpack = (s) => Object.assign({}, s, { hands: [(s.hands && s.hands[0]) || [], (s.hands && s.hands[1]) || []] });
 
+// لودو كمان فيه مصفوفة جوه مصفوفة (قطع كل لاعب) — نفس الحل
+const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
+const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
+const packState = (gid, s) => (gid === 'dominoes' ? pack(s) : gid === 'ludo' ? packL(s) : s);
+const unpackState = (gid, s) => (gid === 'dominoes' ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
+
 export function newCode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let s = '';
@@ -71,7 +77,7 @@ async function dealIfReady(code, uid) {
     if (v.seats[0] !== uid) return;
     const rules = RULES[v.gameId] || dominoes;
     const st = rules.init();
-    tx.update(ref, { state: v.gameId === 'dominoes' ? pack(st) : st, version: (v.version || 0) + 1, updatedAt: Date.now() });
+    tx.update(ref, { state: packState(v.gameId, st), version: (v.version || 0) + 1, updatedAt: Date.now() });
   });
 }
 
@@ -87,11 +93,11 @@ export async function act(code, uid, action) {
       if (seat < 0) throw new Error('انت مش في الغرفة');
       if (!v.state) throw new Error('اللعبة لسه مجهزة');
       const rules = RULES[v.gameId] || dominoes;
-      const cur = v.gameId === 'dominoes' ? unpack(v.state) : v.state;
+      const cur = unpackState(v.gameId, v.state);
       const res = (rules.move && action && action.t === 'move') ? rules.move(cur, action, seat) : rules.apply(cur, action, seat);
       if (res.error) throw new Error(res.error);
       tx.update(ref, {
-        state: v.gameId === 'dominoes' ? pack(res.state) : res.state,
+        state: packState(v.gameId, res.state),
         version: (v.version || 0) + 1, updatedAt: Date.now(), last: { uid, ts: Date.now() }
       });
     });
