@@ -727,3 +727,6 @@ body.has-content .brandwm{display:none}
 .sn-tok i.hidden{display:none}
 .sn-tok.me i:first-child{background:#63D68A;box-shadow:0 0 6px rgba(99,214,138,.8)}
 .sn-info{text-align:center;font-size:11px;color:var(--muted);padding:2px}
+.rg-note{white-space:normal;line-height:1.5}
+.sn-roll{display:flex;align-items:center;justify-content:center;gap:8px}
+.sn-roll .ci svg{width:18px;height:18px;display:block}

@@ -280,8 +280,12 @@ export function roomView(deps) {
     area.appendChild(grid);
     const last = st.last;
     area.appendChild(h('div', { class: 'sn-info', text: last ? ('آخر رمية: ' + last.dice + (last.kind === 'ladder' ? ' · سلم لفوق' : last.kind === 'snake' ? ' · تعبان لتحت' : '')) : 'ارم النرد عشان تبدأ' }));
-    if (myTurn && !st.result) area.appendChild(h('button', { class: 'btn wide', text: '🎲 ارم النرد', onclick: () => doAct({ t: 'roll' }) }));
-    note.textContent = 'وصل ١٠٠ بالظبط عشان تكسب · أنت ' + st.pos[seat] + ' · الخصم ' + st.pos[1 - seat];
+    if (myTurn && !st.result) {
+      area.appendChild(h('button', { class: 'btn wide sn-roll', onclick: () => doAct({ t: 'roll' }) },
+        h('span', { class: 'ci', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>' }),
+        h('span', { text: 'ارم النرد' })));
+    }
+    note.textContent = 'وصل ١٠٠ بالظبط · أنت ' + st.pos[seat] + ' · الخصم ' + st.pos[1 - seat];
   }
 
   /* ---------- دومينو ---------- */
