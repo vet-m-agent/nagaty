@@ -142,11 +142,12 @@ export function roomView(deps) {
   const oppInfo = h('div', { class: 'ropp' });
   const hand = h('div', { class: 'rhand' });
   const acts = h('div', { class: 'ract' });
-  const chatBox = h('div', { class: 'rchat hidden' });
+  const chatBox = h('div', { class: 'rchat' });
   const chatList = h('div', { class: 'rchat-list' });
   const chatInp = h('input', { type: 'text', placeholder: 'اكتب في الشات', autocomplete: 'off' });
   const chatSend = h('button', { class: 'send', html: ICON.send, onclick: () => sendMsg() });
   chatInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMsg(); });
+  chatBox.appendChild(h('div', { class: 'rchat-ttl', text: 'شات اللمّة' }));
   chatBox.appendChild(chatList);
   chatBox.appendChild(h('div', { class: 'rchat-inp' }, chatInp, chatSend));
 
@@ -159,7 +160,7 @@ export function roomView(deps) {
 
   function toggleChat() {
     chatBox.classList.toggle('hidden');
-    if (!chatBox.classList.contains('hidden')) { paintChat(); chatInp.focus(); }
+    if (!chatBox.classList.contains('hidden')) paintChat();
   }
   async function sendMsg() {
     const t = (chatInp.value || '').trim();
@@ -282,6 +283,7 @@ export function roomView(deps) {
     try { chatSub && chatSub(); } catch (e) {}
     clearInterval(hb);
   };
+  paintChat();
   start();
   return root;
 }

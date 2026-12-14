@@ -665,3 +665,7 @@ body[data-theme="fire"] .msg.in{background:rgba(72,26,20,.88);border-color:rgba(
 .roomview .rhand{padding:10px 12px 12px;min-height:104px}
 /* الطاولة والإيد من الشمال لليمين عشان ترتيب الأحجار يطابق الشاشة */
 .roomview .rboard,.roomview .rhand,.roomview .dm-t{direction:ltr}
+/* الشات جانب اللعبة: بيملا المساحة بين الطاولة والإيد */
+.roomview .rchat{flex:1 1 auto;min-height:0;max-height:none;border-top:1px solid var(--line);background:rgba(0,0,0,.14)}
+.roomview .rchat-list{flex:1 1 auto;min-height:0}
+.rchat-ttl{font-size:11px;color:var(--muted);padding:8px 12px 0;font-weight:700}
