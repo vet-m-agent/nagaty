@@ -38,8 +38,9 @@ const unpack = (s) => {
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
 const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].fixedPlayers) || 2;
 const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
-const packState = (gid, s) => (gid === 'dominoes' ? pack(s) : gid === 'ludo' ? packL(s) : s);
-const unpackState = (gid, s) => (gid === 'dominoes' ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
+const PACKED = { dominoes: 1, tarneeb: 1 };
+const packState = (gid, s) => (PACKED[gid] ? pack(s) : gid === 'ludo' ? packL(s) : s);
+const unpackState = (gid, s) => (PACKED[gid] ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
 
 export function newCode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
