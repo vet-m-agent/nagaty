@@ -250,7 +250,8 @@ export function roomView(deps) {
     const oppName = curOpp ? ((room.names || {})[curOpp] || 'خصمك') : null;
     titleEl.textContent = GAME_NAMES[room.gameId] || 'لعبة';
     const need = room.maxSeats || maxSeatsOf(room.gameId);
-    chipEl.textContent = seats.length >= need ? ('#' + room.code + ' · ' + (seats.length > 2 ? (seats.length + ' لاعبين') : oppName))
+    const rnd = room.state && room.state.round ? (' · جولة ' + room.state.round) : '';
+    chipEl.textContent = seats.length >= need ? ('#' + room.code + ' · ' + (seats.length > 2 ? (seats.length + ' لاعبين') : oppName) + rnd)
       : ('#' + room.code + ' · ' + seats.length + '/' + need);
     voiceBtn.classList.toggle('hidden', !curOpp);
 
