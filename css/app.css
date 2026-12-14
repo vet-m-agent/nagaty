@@ -658,3 +658,8 @@ body[data-theme="fire"] .msg.in{background:rgba(72,26,20,.88);border-color:rgba(
 .roomview .rboard{flex:0 0 auto}
 .roomview .ract{flex:0 0 auto;background:transparent}
 .rhand .dm-t{transition:transform .12s ease, box-shadow .12s ease}
+/* الطاولة: مساحة كافية للحجر الأفقي ومفيش قص */
+.roomview .rboard{min-height:96px;padding:14px 12px;align-items:center;overflow-y:hidden}
+.roomview .rboard .dm-t.hz{width:86px;height:58px}
+.roomview .rboard .dm-t .dh{padding:2px}
+.roomview .rhand{padding:10px 12px 12px;min-height:104px}
