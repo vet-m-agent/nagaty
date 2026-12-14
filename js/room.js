@@ -40,9 +40,20 @@ const unpack = (s) => {
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
 const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].fixedPlayers) || 2;
 const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
+const packAB = (s) => Object.assign({}, s, { answers: (s.answers || []).reduce((o, row, i) => { o[i] = row; return o; }, {}) });
+const unpackAB = (s) => {
+  const a = s.answers;
+  let answers;
+  if (Array.isArray(a)) answers = a;
+  else if (a && typeof a === 'object') answers = Object.keys(a).sort((x, y) => Number(x) - Number(y)).map((k) => a[k] || []);
+  else answers = [];
+  const n = s.n || 2;
+  while (answers.length < n) answers.push((s.cats || []).map(() => ''));
+  return Object.assign({}, s, { answers });
+};
 const PACKED = { dominoes: 1, tarneeb: 1 };
-const packState = (gid, s) => (PACKED[gid] ? pack(s) : gid === 'ludo' ? packL(s) : s);
-const unpackState = (gid, s) => (PACKED[gid] ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
+const packState = (gid, s) => (gid === 'autobus' ? packAB(s) : PACKED[gid] ? pack(s) : gid === 'ludo' ? packL(s) : s);
+const unpackState = (gid, s) => (gid === 'autobus' ? unpackAB(s) : PACKED[gid] ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
 
 export function newCode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
