@@ -1013,3 +1013,5 @@ body.has-content .brandwm{display:none}
 .roomview:has(.dm-table) .rg-acts .rg-btn .ci{font-size:16px;display:grid;place-items:center}
 .roomview:has(.dm-table) .rg-acts .rg-btn span:not(.ci){display:none}
 .roomview:has(.dm-table) .rg-leave{max-width:200px;margin:4px auto 0;font-size:12px;padding:8px 14px}
+.roomview:has(.dm-table) .rg-acts{bottom:104px}
+.dm-table .rhand{flex-wrap:wrap;justify-content:center;overflow:visible}
