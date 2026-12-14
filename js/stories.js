@@ -73,7 +73,6 @@ function openListener(uid) {
 }
 
 export function start(uid) {
-  window.__storiesDbg = () => ({ me: me.uid, items: items.map((x) => ({ id: x.id, uid: x.uid, aud: x.audience, exp: x.expiresAt })), now: Date.now() });
   stop();
   me.uid = uid;
   tries = 0;
