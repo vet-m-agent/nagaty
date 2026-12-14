@@ -189,11 +189,11 @@ input,textarea{font-family:inherit;font-size:16px}
   border-radius:12px;padding:10px 12px}
 .kv .k{font-size:12px;color:var(--muted)}
 .kv .v{font-weight:800;direction:ltr;font-size:14px}
-.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #1b262e}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #1b262e;flex-wrap:wrap}
 .setrow:last-child{border-bottom:0}
-.setrow .lb{font-size:14px;font-weight:700}
+.setrow .lb{font-size:14px;font-weight:700;flex:1 1 140px;min-width:0}
 .setrow .lb small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;margin-top:2px}
-.seg{display:flex;background:#0e1720;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg{display:flex;background:#0e1720;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto;max-width:100%}
 .seg button{padding:7px 11px;font-size:12px;font-weight:700;color:var(--muted)}
 .seg button.on{background:var(--green);color:#04211a}
 .list-line{display:flex;align-items:center;gap:8px;font-size:13px;padding:8px 0;border-bottom:1px solid #1b262e}
@@ -250,7 +250,7 @@ input,textarea{font-family:inherit;font-size:16px}
 .ring{width:64%;height:64%;border-radius:50%;border:1px dashed rgba(255,255,255,.16);position:absolute}
 .ring.p0{border-color:rgba(99,179,255,.45)}.ring.p1{border-color:rgba(255,177,92,.45)}
 
-.segbtn{padding:9px 13px;font-size:12.5px;font-weight:700;color:var(--muted);border-radius:9px}
+.segbtn{padding:9px 13px;font-size:12.5px;font-weight:700;color:var(--muted);border-radius:9px;white-space:nowrap}
 .segbtn.on{background:var(--green);color:#04211a}
 
 /* ---------- السبلاش ---------- */
