@@ -251,7 +251,7 @@ export function roomView(deps) {
       return;
     }
     const rules = rulesOf();
-    const st = room.state;
+    const st = unpackState(room.gameId, room.state);
     const myTurn = !st.result && st.turn === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
 
