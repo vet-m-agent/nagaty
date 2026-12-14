@@ -10,6 +10,7 @@ import { gameView } from './gamesview.js';
 import { STICKERS, stickerById, playStickerSound } from './stickers.js';
 import * as Stories from './stories.js';
 import { VERSION, BUILD } from './version.js';
+import { BRAND_SVG } from './brand.js';
 
 const app = document.getElementById('app');
 let me = { uid: '', name: '', code: '', email: '', photo: '' };
@@ -106,9 +107,7 @@ FB.onAuthStateChanged(FB.auth, async (user) => {
 
 // خلفية العلامة: 7amlagaa متحرّكة ورا كل تبويب، خفيفة ومابتلمسش أي حاجة
 function watermark() {
-  return h('div', { class: 'wm', 'aria-hidden': 'true' },
-    h('div', { class: 'wm-fire', html: FIRE }),
-    h('div', { class: 'wm-txt', text: '7amlagaa' }));
+  return h('div', { class: 'wm', 'aria-hidden': 'true' }, h('div', { class: 'wm-art', html: BRAND_SVG }));
 }
 
 function startApp() {
