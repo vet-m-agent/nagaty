@@ -1037,3 +1037,21 @@ body.has-content .brandwm{display:none}
 .roomview .tn-score, .roomview .ab-scores{color:#E8D9B8}
 .roomview .tcard{background:linear-gradient(160deg,#FFFDF4,#EFDDB6);box-shadow:0 4px 10px rgba(0,0,0,.4)}
 .roomview .tcard.play{box-shadow:0 0 0 2px #63D68A, 0 6px 14px rgba(99,214,138,.35)}
+/* طرنيب: ترابيزة كاملة + كروت أكبر */
+.roomview:has(.tn-wrap){display:flex;flex-direction:column;min-height:100dvh}
+.roomview:has(.tn-wrap) .rg-area{flex:1 1 auto;display:flex;min-height:0}
+.tn-wrap{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.roomview:has(.tn-wrap) .rg-win{display:none}
+.roomview:has(.tn-wrap) .rg-players{gap:6px}
+.roomview:has(.tn-wrap) .rg-pc{padding:8px 6px}
+.roomview:has(.tn-wrap) .rg-av{width:44px;height:44px;font-size:18px}
+.tn-table{flex:1 1 auto;min-height:170px;display:flex;gap:10px;justify-content:center;align-items:center;background:radial-gradient(120% 90% at 50% 0%, #4A2382 0%, #2C1150 55%, #1B0A33 100%);border:2px solid rgba(240,199,94,.55);border-radius:20px;box-shadow:inset 0 0 30px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.4)}
+.tn-slot{gap:4px}
+.tcard{min-width:46px;height:66px;border-radius:8px}
+.tcard .tr{font-size:15px}
+.tcard .ts{font-size:15px}
+.tcard.sm{min-width:54px;height:78px}
+.tcard.sm .tr,.tcard.sm .ts{font-size:17px}
+.tn-hand{justify-content:center;flex-wrap:wrap;gap:4px;margin-top:auto;padding-bottom:4px}
+.tn-score{font-size:10px;color:#E8D9B8;background:rgba(20,8,42,.5);border:1px solid rgba(240,199,94,.25);border-radius:10px;padding:3px 8px}
+.tn-bids{justify-content:center}
