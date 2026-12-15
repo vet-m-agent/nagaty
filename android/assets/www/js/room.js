@@ -267,7 +267,7 @@ export function roomView(deps) {
     if (!room) return;
     const seat = mySeat();
     const seats = room.seats || [];
-    curOpp = seats[1 - seat] || null;
+    curOpp = seats.find((u, i) => i !== seat) || null;
     const oppName = curOpp ? ((room.names || {})[curOpp] || 'خصمك') : null;
     titleEl.textContent = GAME_NAMES[room.gameId] || 'لعبة';
     const need = room.maxSeats || maxSeatsOf(room.gameId);
