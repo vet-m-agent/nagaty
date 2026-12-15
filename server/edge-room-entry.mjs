@@ -6,6 +6,8 @@
 import { privateTableHandler } from './private-table-http.mjs';
 import { newRoom, joinRoom, lobbyView, chatSeat, appendChat, roomName } from './private-lobby.mjs';
 import { expireRoomIfStale } from './room-store-sql.mjs';
+import { PILOT_HTML } from './edge-page.mjs';
+import { PILOT_JS, PILOT_CSS } from './pilot-bundle.mjs';
 
 export const ROOM_CODE = /^[A-HJ-NP-Z2-9]{8}$/;
 const HEADERS = {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff'};
@@ -31,6 +33,13 @@ export function buildEdgeRoomWorker({authenticate, openStore, ttlMs = 6 * 60 * 6
     const origin = req.headers.get('Origin');
     if (origin && !allowed.has(origin)) return new Response(JSON.stringify({error: 'ORIGIN_NOT_ALLOWED'}), {status: 403, headers: HEADERS});
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: {...cors(origin), 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Max-Age': '600'}});
+    // The pilot page is served by this same function: no hosting deploy, no sign-in.
+    if (req.method === 'GET') {
+      const staticPath = new URL(req.url).pathname;
+      if (staticPath === '/' || staticPath === '/index.html') return new Response(PILOT_HTML, {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
+      if (staticPath === '/pilot.js') return new Response(PILOT_JS, {status: 200, headers: {'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store'}});
+      if (staticPath === '/pilot.css') return new Response(PILOT_CSS, {status: 200, headers: {'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-store'}});
+    }
     let uid = null;
     try { uid = await authenticate(req); } catch { uid = null; }
     if (!uid) return new Response(JSON.stringify({error: 'SIGN_IN_REQUIRED'}), {status: 401, headers: {...HEADERS, ...cors(origin)}});

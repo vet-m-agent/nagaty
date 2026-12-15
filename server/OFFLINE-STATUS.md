@@ -43,6 +43,12 @@ Deploy would create, on the free project: one Edge Function, one table (`private
 
 A page served by that same function with synthetic tokens needs no Firebase hosting deploy and no authorised-domain change; a page that signs in with real Firebase accounts does need the preview/origin domain added to Firebase Auth.
 
+## Pilot page served by the room function
+
+`server/edge-page.mjs` plus `server/pilot-bundle.mjs` let the room function serve the pilot page itself at `/`, with `/pilot.js` and `/pilot.css`, so a test needs no hosting deploy and no Firebase sign-in: the player opens a URL carrying a synthetic token. The bundle is generated from `js/pilot-page.js` and `css/app.css` by esbuild into `server/pilot-bundle.mjs`; regenerate it after changing either file (a plain esbuild bundle of the page module, then wrap the output and the CSS as exported strings). It contains no call, media or relay code.
+
+`tests/manual/edge-ui.mjs` drives it end to end: four browser clients open the page, create and join a room through the UI, and play a full Estimation deal against the SQL room API in process, in about twenty seconds. It is manual because it needs a browser.
+
 ## Before staging
 
 - Use a verified account with hard free limits. The template targets SQLite Durable Objects; change the sample Firebase project to the verified app project only in an authorized environment. Enable only the verified web and Android fallback origins. Verify Firebase tokens separately from room membership. Store private roles, cards, decisions, and unsubmitted votes only in the per-room authority; never in Firestore's shared room document or HTML. Define room expiry and deletion behavior before public use.
