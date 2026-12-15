@@ -41,6 +41,9 @@ export function sqlRoomStore({sql, code, retries = 5, now = () => Date.now()}) {
         const rows = await sql(SELECT, [code]);
         const row = rows?.[0] ?? null;
         const outcome = fn(row?.state ?? null);
+        // A transition may refuse to write (for example a taken room code) and
+        // still need to see the current record, so it can abort explicitly.
+        if (outcome && typeof outcome === 'object' && typeof outcome.abort === 'string') return {aborted: outcome.abort};
         if (!outcome || typeof outcome !== 'object' || !('record' in outcome)) throw new Error('INVALID_TRANSITION');
         if (row) {
           const updated = await sql(UPDATE, [code, JSON.stringify(outcome.record), row.revision]);

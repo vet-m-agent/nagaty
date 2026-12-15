@@ -80,6 +80,15 @@ test('stale rooms are deleted on first use and fresh ones are kept',async()=>{
  assert.equal(await expireRoomIfStale({sql:db.sql,code:'ZZZZ2345',ttlMs:60_000}),'missing');
 });
 
+test('a transition can refuse to write without losing the read',async()=>{
+ const db=fakeDb();
+ const store=sqlRoomStore({sql:db.sql,code:'ABCD2345'});
+ await store.transaction('ABCD2345',()=>({record:{v:1},out:'first'}));
+ const refused=await store.transaction('ABCD2345',()=>({abort:'CODE_TAKEN'}));
+ assert.deepEqual(refused,{aborted:'CODE_TAKEN'});
+ assert.equal((await store.read()).v,1,'nothing was written');
+});
+
 test('the schema is a single table with a revision column',()=>{
  assert.match(ROOM_SCHEMA,/create table if not exists private_rooms/);
  assert.match(ROOM_SCHEMA,/revision integer not null default 0/);

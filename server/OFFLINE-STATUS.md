@@ -35,6 +35,14 @@ Negative scores used to render with the minus on the wrong side (92- instead of 
 
 A full twelve-deal match is reproducible with `node tests/manual/est-full-ui.mjs` (four real browser clients against the local SQLite emulator, about ninety seconds; needs the built worker bundle, puppeteer-core and miniflare). It is kept out of the automated suite because it drives a browser.
 
+## Room API on SQL (port status)
+
+`server/edge-room-entry.mjs` is the host-neutral room API: origin, sign-in and optional allowlist gates, then create, join, lobby, chat and the same table handler the Durable Object uses, all over the compare-and-set SQL store. It is covered in Node by `tests/edge-room-entry.test.mjs` (five tests: the gates, four seats with private hands, a move advancing the revision with a stale move refused, member-only rate-limited chat, and a taken code retried plus an expired room gone). `server/edge-room-main.mjs` is the Deno wiring and has **not** been executed anywhere; treat it as reviewed-but-unrun until it boots on a real runtime.
+
+Deploy would create, on the free project: one Edge Function, one table (`private_rooms`, created by the function's first boot), and four secrets (DATABASE_URL, FIREBASE_PROJECT, APP_ORIGINS, PILOT_UIDS). Free tier: 500k function invocations a month, no card, over-quota means restrictions rather than charges. Removal is: delete the function, drop the table, delete the secrets, or delete the whole project.
+
+A page served by that same function with synthetic tokens needs no Firebase hosting deploy and no authorised-domain change; a page that signs in with real Firebase accounts does need the preview/origin domain added to Firebase Auth.
+
 ## Before staging
 
 - Use a verified account with hard free limits. The template targets SQLite Durable Objects; change the sample Firebase project to the verified app project only in an authorized environment. Enable only the verified web and Android fallback origins. Verify Firebase tokens separately from room membership. Store private roles, cards, decisions, and unsubmitted votes only in the per-room authority; never in Firestore's shared room document or HTML. Define room expiry and deletion behavior before public use.
