@@ -28,7 +28,9 @@ const BASE_BOX = [{ r: 1, c: 1 }, { r: 9, c: 9 }, { r: 1, c: 9 }, { r: 9, c: 1 }
 const COLORS = ['#F2CE6A', '#CBB2FF', '#F6E7C8', '#E8A0A0'];
 
 export function ludoBoard(st, seat, onMove) {
-  const NP = st.players || (Array.isArray(st.tokens) ? st.tokens.length : 0) || 2;
+  const raw = st.tokens;
+  const TK = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.keys(raw).sort((a, b) => Number(a) - Number(b)).map((k) => raw[k]) : []);
+  const NP = st.players || TK.length || 2;
   const grid = h('div', { class: 'ld-grid' });
   const put = (r, c, cls) => {
     grid.appendChild(h('div', { class: 'ld-c ' + (cls || ''), style: 'grid-area:' + (r + 1) + '/' + (c + 1) }));
@@ -49,7 +51,7 @@ export function ludoBoard(st, seat, onMove) {
   for (let p = 0; p < NP; p++) HOME_PATH[p].forEach(([r, c]) => put(r, c, 'home p' + p));
 
   for (let p = 0; p < NP; p++) {
-    (st.tokens[p] || []).forEach((pos, ti) => {
+    (TK[p] || []).forEach((pos, ti) => {
       let r, c;
       if (pos === -1) {
         const b = BASE_BOX[p];
