@@ -6,6 +6,14 @@ This directory is a local candidate. It has not been deployed, and the main app'
 
 From the repository root, run `node tests/rules.test.mjs`, `node tests/estmish.test.mjs`, and `node --test tests/categories-match.test.mjs tests/estmish-match.test.mjs tests/ludo-modes.test.mjs tests/private-table.test.mjs tests/private-table-http.test.mjs tests/room-audio-state.test.mjs`. For the authentication, relay, and Worker adapter tests, run `npm ci` in `server/`, then `node --test server/*.test.mjs` from the root. Provider tests use local fixtures and never call a paid or live service.
 
+## Room lifetime
+
+Rooms expire after six hours with no member action. Reads never extend that window, so polling cannot keep an abandoned room alive, and the first request after expiry deletes the room's storage and answers `ROOM_EXPIRED` (404). The window is configurable per deployment with `ROOM_TTL_MS` (minimum 1000 ms); do not set it below a realistic play session. Tests cover the expiry, the storage removal, the freed code being reusable, and reads not extending life, and the real SQLite emulator check `check-expiry.mjs` proves the same against Durable Object storage.
+
+## Release shape decision (15 Dec 2026)
+
+The main app must not be rebuilt while the relay question is open: a build from this tree has STUN only, and a build from the deployed tree re-embeds the exposed static relay credential. A standalone games page was assessed and is **not approved**; keep it as an optional path only, with its limitations (no in-app entry point, no group voice, second backend). The reusable work stays in this private server and its tests.
+
 ## Before staging
 
 - Use a verified account with hard free limits. The template targets SQLite Durable Objects; change the sample Firebase project to the verified app project only in an authorized environment. Enable only the verified web and Android fallback origins. Verify Firebase tokens separately from room membership. Store private roles, cards, decisions, and unsubmitted votes only in the per-room authority; never in Firestore's shared room document or HTML. Define room expiry and deletion behavior before public use.

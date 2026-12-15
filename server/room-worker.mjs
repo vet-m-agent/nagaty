@@ -15,8 +15,33 @@ const lobbyProjection=(data,uid,code)=>({gameId:data.gameId,code,maxPlayers:room
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v&31]).join('');
 const ROUTE=/^\/(private-table|private-lobby|private-audio|private-chat)\/([A-HJ-NP-Z2-9]{8})(\/join)?$/;
 
+const DEFAULT_ROOM_TTL_MS=6*60*60*1000;
 export class PrivateRoomObject {
- constructor(state){this.storage=state.storage;this.waiters=new Set();this.signalEpoch=0;}
+ constructor(state,env){this.storage=state.storage;this.env=env||{};this.waiters=new Set();this.signalEpoch=0;}
+ roomTtlMs(){const ttl=Number(this.env?.ROOM_TTL_MS);return Number.isFinite(ttl)&&ttl>=1000?ttl:DEFAULT_ROOM_TTL_MS;}
+ // Rooms expire after a period with no member action. Reads never extend the life of a room,
+ // so an abandoned room cannot be kept alive by polling, and the storage is removed on first touch.
+ async expireIfStale(){
+  const table=await this.storage.get('table');
+  if(!table)return 'missing';
+  const last=Number(table.lastActive??table.createdAt??0);
+  if(last&&Date.now()-last>this.roomTtlMs()){
+   await this.storage.deleteAll();
+   return 'expired';
+  }
+  return 'live';
+ }
+ async touchRoom(){
+  const table=await this.storage.get('table');
+  if(!table)return;
+  const now=Date.now();
+  if(now-Number(table.lastActive??0)<60000)return;
+  await this.storage.transaction(async tx=>{
+   const current=await tx.get('table');
+   if(!current)return;
+   await tx.put('table',{...current,lastActive:now});
+  });
+ }
  wakeRoomReaders(){this.signalEpoch++;for(const notify of [...this.waiters])notify();}
  async waitForRoomRevision(req,uid){
   const query=new URL(req.url).searchParams;
@@ -39,12 +64,15 @@ export class PrivateRoomObject {
   const roomCode=req.headers.get('X-Internal-Room');
   if(!uid||!CODE.test(roomCode||''))return error('NOT_FOUND',404);
   const url=new URL(req.url);
+  const state=await this.expireIfStale();
+  if(state==='expired')return error('ROOM_EXPIRED',404);
   if(url.pathname==='/create'){
    const input=await req.json().catch(()=>null);
    if(!privateGames.has(input?.gameId)||!roomName(input.name))return error('INVALID_ROOM',400);
    return this.storage.transaction(async tx=>{
     if(await tx.get('table'))return error('CODE_TAKEN',409);
-    const data={gameId:input.gameId,players:[{uid,name:roomName(input.name)}],room:null};
+    const now=Date.now();
+    const data={gameId:input.gameId,players:[{uid,name:roomName(input.name)}],room:null,createdAt:now,lastActive:now};
     await tx.put('table',data);
     return reply(lobbyProjection(data,uid,roomCode),201);
    });
@@ -55,6 +83,7 @@ export class PrivateRoomObject {
    return this.storage.transaction(async tx=>{
     const table=await tx.get('table');
     if(!table)return error('NOT_FOUND',404);
+    table.lastActive=Date.now();
     const known=table.players.some(p=>p.uid===uid);
     if(known)return reply(lobbyProjection(table,uid,roomCode));
     if(table.room||table.players.length>=roomCount(table.gameId))return error('ROOM_UNAVAILABLE',409);
@@ -115,7 +144,7 @@ export class PrivateRoomObject {
   }});
   if(req.method==='GET')await this.waitForRoomRevision(req,uid);
   const response=await roomHandler(req);
-  if(req.method==='POST'&&response.ok)this.wakeRoomReaders();
+  if(req.method==='POST'&&response.ok){this.wakeRoomReaders();await this.touchRoom();}
   return response;
  }
 }

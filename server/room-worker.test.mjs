@@ -86,3 +86,44 @@ test('held safe read waits for its known revision, releases on an atomic action,
  assert.equal(latest.version,1);
  assert.ok(latest.own.hand.length===13&&!Object.hasOwn(latest.publicState,'hands'));
 });
+
+function expiringFixture(ttlMs){
+ const kv=new Map();let queue=Promise.resolve();
+ const store={get:async k=>structuredClone(kv.get(k)),put:async(k,v)=>kv.set(k,structuredClone(v)),deleteAll:async()=>kv.clear(),transaction(cb){const r=queue.then(()=>cb(store));queue=r.catch(()=>{});return r;}};
+ const stub=new PrivateRoomObject({storage:store},{ROOM_TTL_MS:ttlMs});
+ const env={APP_ORIGINS:'https://local.test',PRIVATE_ROOMS:{idFromName:id=>id,get:()=>stub}};
+ const wk=buildRoomWorker({authenticate:async req=>req.headers.get('Authorization')?.match(/^Bearer test-(\d)$/)?.[1],randomCode:()=>'ABC22222'});
+ const request=(actor,path,body)=>wk.fetch(new Request('https://local.test'+path,{method:body?'POST':'GET',headers:{Origin:'https://local.test',Authorization:'Bearer test-'+actor,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),env);
+ return {request,kv};
+}
+
+test('an abandoned room expires and its private state is removed, while reads do not keep it alive',async()=>{
+ const {request,kv}=expiringFixture(60_000);
+ const {code}=await request(0,'/private-lobby',{gameId:'estmish',name:'Host'}).then(r=>r.json());
+ for(let i=1;i<=3;i++)await request(i,'/private-lobby/'+code+'/join',{name:'P'+i});
+ const created=kv.get('table').lastActive;
+ assert.ok(Number.isInteger(created));
+ await request(0,'/private-table/'+code);
+ await request(1,'/private-table/'+code);
+ assert.equal(kv.get('table').lastActive,created,'reads must not extend room life');
+ const stale=structuredClone(kv.get('table'));
+ stale.lastActive=Date.now()-120_000;
+ kv.set('table',stale);
+ const after=await request(0,'/private-table/'+code);
+ assert.equal(after.status,404);
+ assert.equal((await after.json()).error,'ROOM_EXPIRED');
+ assert.equal(kv.has('table'),false,'expired room state is removed');
+ assert.equal((await request(0,'/private-lobby/'+code+'/join',{name:'Host'})).status,404);
+ const recreated=await request(0,'/private-lobby',{gameId:'estmish',name:'Host'});
+ assert.equal(recreated.status,201,'the freed code can be created again');
+});
+
+test('a live room stays usable inside its window',async()=>{
+ const {request,kv}=expiringFixture(60_000);
+ const {code}=await request(0,'/private-lobby',{gameId:'estmish',name:'Host'}).then(r=>r.json());
+ const fresh=structuredClone(kv.get('table'));
+ fresh.lastActive=Date.now()-30_000;
+ kv.set('table',fresh);
+ assert.equal((await request(0,'/private-lobby/'+code)).status,200);
+ assert.ok(kv.has('table'));
+});
