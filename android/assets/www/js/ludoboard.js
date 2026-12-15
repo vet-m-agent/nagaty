@@ -25,27 +25,33 @@ const HOME_PATH = [
   [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]]
 ];
 const BASE_BOX = [{ r: 1, c: 1 }, { r: 9, c: 9 }, { r: 1, c: 9 }, { r: 9, c: 1 }];
-const COLORS = ['#F7D062', '#63D68A', '#7FB3FF', '#E2606E'];
+const COLORS = ['#F2CE6A', '#CBB2FF', '#F6E7C8', '#E8A0A0'];
 
 export function ludoBoard(st, seat, onMove) {
+  const raw = st.tokens;
+  const TK = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.keys(raw).sort((a, b) => Number(a) - Number(b)).map((k) => raw[k]) : []);
+  const NP = st.players || TK.length || 2;
   const grid = h('div', { class: 'ld-grid' });
   const put = (r, c, cls) => {
     grid.appendChild(h('div', { class: 'ld-c ' + (cls || ''), style: 'grid-area:' + (r + 1) + '/' + (c + 1) }));
   };
 
-  for (let p = 0; p < st.players; p++) {
+  for (let p = 0; p < 4; p++) {
     const b = BASE_BOX[p];
-    grid.appendChild(h('div', { class: 'ld-base', style: 'grid-area:' + (b.r + 1) + '/' + (b.c + 1) + '/span 6/span 6;--pc:' + COLORS[p] }));
+    const active = p < st.players;
+    grid.appendChild(h('div', { class: 'ld-base' + (active ? ' on' : ''), style: 'grid-area:' + (b.r + 1) + '/' + (b.c + 1) + '/span 6/span 6;--pc:' + COLORS[p] },
+      h('div', { class: 'ld-yard' }, h('i'), h('i'), h('i'), h('i'))));
   }
+  grid.appendChild(h('div', { class: 'ld-center', style: 'grid-area:7/7/span 3/span 3' }, h('span', { text: '★' })));
 
   PATH.forEach(([r, c], i) => {
     const startOf = START.indexOf(i);
-    put(r, c, 'track' + (startOf >= 0 && startOf < st.players ? ' start p' + startOf : ''));
+    put(r, c, 'track' + (startOf >= 0 && startOf < NP ? ' start p' + startOf : ''));
   });
-  for (let p = 0; p < st.players; p++) HOME_PATH[p].forEach(([r, c]) => put(r, c, 'home p' + p));
+  for (let p = 0; p < NP; p++) HOME_PATH[p].forEach(([r, c]) => put(r, c, 'home p' + p));
 
-  for (let p = 0; p < st.players; p++) {
-    st.tokens[p].forEach((pos, ti) => {
+  for (let p = 0; p < NP; p++) {
+    (TK[p] || []).forEach((pos, ti) => {
       let r, c;
       if (pos === -1) {
         const b = BASE_BOX[p];
