@@ -9,7 +9,9 @@ import tarneeb from './tarneeb.js';
 import autobus from './autobus.js';
 import jasees from './jasees.js';
 
-export const GAMES = [xo, dominoes, snakes, ludo, chess, tawla, tarneeb, autobus, jasees];
+// الجاسوس متوقف مؤقتًا: حالة الدور السري بتتقرأ من مستند الغرفة المشترك، فالغش ممكن
+// لحد ما الحالة السرية تتنقل لمستندات لكل لاعب مع انتقالات محسومة على السيرفر
+export const GAMES = [xo, dominoes, snakes, ludo, chess, tawla, tarneeb, autobus];
 
 // أيقونات كروت الألعاب: SVG جوه التطبيق (مش إيموجي الخط)
 const sv = (d) => '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';

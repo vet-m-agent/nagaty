@@ -65,8 +65,10 @@ export function newCode() {
   return s;
 }
 
+const DISABLED_GAMES = { jasees: 'الجاسوس متوقف مؤقتًا لحد ما نظبط سرية الأدوار' };
 export async function createRoom(uid, name, gameId, opts) {
   const gid = RULES[gameId] ? gameId : 'dominoes';
+  if (DISABLED_GAMES[gid]) throw new Error(DISABLED_GAMES[gid]);
   for (let i = 0; i < 5; i++) {
     const code = newCode();
     const ref = ROOM(code);
