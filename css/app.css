@@ -1057,3 +1057,12 @@ body.has-content .brandwm{display:none}
 .tn-bids{justify-content:center}
 .roomview .xo-grid{width:min(340px,92vw);min-height:0}
 .roomview .xo-cell{width:100%;min-width:0}
+.roomview .sn-grid{width:100%;border-radius:16px}
+.roomview .sn-n{font-size:9px;opacity:.85}
+.roomview .sn-gl{font-size:9px;font-weight:800;color:#F2CE6A;line-height:1}
+.roomview .sn-gl.down{color:#F08A7E}
+.roomview .sn-c{position:relative;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.roomview .sn-c.lad{border-color:rgba(242,206,106,.7);background:linear-gradient(180deg, rgba(242,206,106,.16), rgba(72,34,124,.9))}
+.roomview .sn-c.snk{border-color:rgba(240,138,126,.6);background:linear-gradient(180deg, rgba(240,138,126,.14), rgba(72,34,124,.9))}
+.roomview:has(.sn-grid){display:flex;flex-direction:column;min-height:100dvh}
+.roomview:has(.sn-grid) .rg-area{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}

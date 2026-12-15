@@ -347,6 +347,7 @@ export function roomView(deps) {
         const isLadder = !!LADDERS[n], isSnake = !!SNAKES[n];
         cells.push(h('div', { class: 'sn-c' + (isLadder ? ' lad' : '') + (isSnake ? ' snk' : '') + (n === GOAL ? ' goal' : '') },
           h('span', { class: 'sn-n', text: String(n) }),
+          isLadder ? h('span', { class: 'sn-gl', text: '↑' + LADDERS[n] }) : isSnake ? h('span', { class: 'sn-gl down', text: '↓' + SNAKES[n] }) : null,
           here.length ? h('span', { class: 'sn-tok' + (here[0] === seat ? ' me' : '') }, h('i'), h('i', { class: here.length > 1 ? '' : 'hidden' })) : null));
       }
       if (row % 2 === 0) cells.reverse();
