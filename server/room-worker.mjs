@@ -3,6 +3,7 @@
 import { firebaseAuthenticator } from './firebase-auth.mjs';
 import { privateTableHandler } from './private-table-http.mjs';
 import { startPrivateTable, privateGames } from './private-table.mjs';
+import { newRoom, joinRoom, lobbyView, chatSeat, appendChat } from './private-lobby.mjs';
 import { audioAction, audioView } from './room-audio-state.mjs';
 const CODE=/^[A-HJ-NP-Z2-9]{8}$/;
 const HEADERS={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -68,13 +69,12 @@ export class PrivateRoomObject {
   if(state==='expired')return error('ROOM_EXPIRED',404);
   if(url.pathname==='/create'){
    const input=await req.json().catch(()=>null);
-   if(!privateGames.has(input?.gameId)||!roomName(input.name))return error('INVALID_ROOM',400);
+   const made=newRoom({gameId:input?.gameId,name:input?.name,uid,now:Date.now()});
+   if(made.error)return error(made.error,made.status);
    return this.storage.transaction(async tx=>{
     if(await tx.get('table'))return error('CODE_TAKEN',409);
-    const now=Date.now();
-    const data={gameId:input.gameId,players:[{uid,name:roomName(input.name)}],room:null,createdAt:now,lastActive:now};
-    await tx.put('table',data);
-    return reply(lobbyProjection(data,uid,roomCode),201);
+    await tx.put('table',made.record);
+    return reply(lobbyProjection(made.record,uid,roomCode),201);
    });
   }
   if(url.pathname==='/join'){
@@ -82,21 +82,15 @@ export class PrivateRoomObject {
    if(!roomName(data?.name))return error('NAME_REQUIRED',400);
    return this.storage.transaction(async tx=>{
     const table=await tx.get('table');
-    if(!table)return error('NOT_FOUND',404);
-    table.lastActive=Date.now();
-    const known=table.players.some(p=>p.uid===uid);
-    if(known)return reply(lobbyProjection(table,uid,roomCode));
-    if(table.room||table.players.length>=roomCount(table.gameId))return error('ROOM_UNAVAILABLE',409);
-    table.players.push({uid,name:roomName(data.name)});
-    if(table.players.length===roomCount(table.gameId))table.room=startPrivateTable(table.gameId,table.players);
-    await tx.put('table',table);
-    return reply(lobbyProjection(table,uid,roomCode));
+    const joined=joinRoom({table,name:data?.name,uid,code:roomCode,now:Date.now()});
+    if(joined.error)return error(joined.error,joined.status);
+    await tx.put('table',joined.record);
+    return reply(lobbyProjection(joined.record,uid,roomCode),joined.status);
    });
   }
   if(url.pathname==='/lobby'){
-   const table=await this.storage.get('table');
-   if(!table?.players.some(p=>p.uid===uid))return error('NOT_FOUND',404);
-   return reply(lobbyProjection(table,uid,roomCode));
+   const view=lobbyView({table:await this.storage.get('table'),uid,code:roomCode});
+   return view.error?error(view.error,view.status):reply(view.body,view.status);
   }
   if(url.pathname==='/chat'){
    const table=await this.storage.get('table');
