@@ -40,14 +40,15 @@ export function startPrivateTable(gameId, players, now = Date.now(), opts = {}) 
   if (gameId === 'jasees') state = spyRound(6, 1, { spy: 0, crew: 0 }, now);
   else if (gameId === 'categories') {
     const length = LENGTHS.includes(opts.length) ? opts.length : LENGTHS[0];
-    state = startCategories({ players: seats.length, length, prompts: makePrompts(length), host: 0 });
+    state = { ...startCategories({ players: seats.length, length, prompts: makePrompts(length), host: 0 }), questionStart: now };
   } else state = freshEstimationDeck(estmish.init({ dealer: secureNumber(4) }));
   return { gameId, seats, names: players.map(p => String(p.name || '').slice(0,36)), state, version:0 };
 }
 
 function categoriesReviewAvailable(s, seat) {
   const publicState = { n:s.n, question:s.question, length:s.length, phase:s.phase, prompt:s.prompts[s.question-1],
-    scores:s.scores, last:s.last, result:s.result, submitted:s.entries.map(Boolean), host:s.host };
+    scores:s.scores, last:s.last, result:s.result, submitted:s.entries.map(Boolean), host:s.host,
+    questionStart:s.questionStart ?? null, deadlineMs:CATEGORIES_MS };
   const own = { points:s.picks[seat], used:s.used[seat], answer:s.entries[seat]?.answer ?? null, isHost:seat === s.host };
   if (s.phase === 'review') {
     const known = knownFlags(s.prompts[s.question-1].category, s.entries.map(e => e?.answer ?? ''));
@@ -102,13 +103,26 @@ function spyAction(s, t, seat, now) {
   }
 }
 
-function categoriesAct(s, input, seat) {
+// 60 seconds a question, the number Hosam confirmed. When the clock runs out the
+// round closes anyway: a seat that never answered scores nothing and the number
+// it picked stays used up, which is his rule for a used number.
+export const CATEGORIES_MS = 60000;
+
+function categoriesClose(s, now) {
+  if (s.phase !== 'answer') throw new Error('NOT_ANSWERING');
+  if (now - (s.questionStart || 0) < CATEGORIES_MS) throw new Error('TIME_LEFT');
+  const entries = s.entries.map((e, i) => e === null ? { answer: '', key: '' } : e);
+  return { ...s, entries, phase: 'review' };
+}
+
+function categoriesAct(s, input, seat, now = Date.now()) {
+  if (input.t === 'close') return categoriesClose(s, now);
   if (input.t === 'resolve') {
     const prompt = s.prompts[s.question-1];
     const known = knownFlags(prompt.category, s.entries.map(e => e?.answer ?? ''));
     return resolveCategories(s, input.judgments, { known, judge: seat });
   }
-  if (input.t === 'next') return nextCategories(s);
+  if (input.t === 'next') return { ...nextCategories(s), questionStart: now };
   return categoriesAction(s, seat, input);
 }
 
@@ -117,7 +131,7 @@ export function privateTableAct(room, verifiedUid, expectedVersion, input, now =
   if (expectedVersion !== room.version) throw new Error('OUTDATED_ACTION');
   if (input == null || typeof input !== 'object' || typeof input.t !== 'string') throw new Error('INVALID_ACTION');
   let next;
-  if (room.gameId === 'categories') next = categoriesAct(room.state, input, seat);
+  if (room.gameId === 'categories') next = categoriesAct(room.state, input, seat, now);
   else if (room.gameId === 'jasees') next = spyAction(room.state, input, seat, now);
   else {
     if (input.t === 'rematch' && room.state.result) next = freshEstimationDeck(estmish.init({ dealer:secureNumber(4) }));

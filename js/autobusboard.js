@@ -8,7 +8,7 @@ const drafts = new Map();
 const DRAFT_LIMIT = 24;
 
 export function autobusBoard(st, seat, names, act) {
-  const wrap = h('div', { class: 'ab-wrap' });
+  const wrap = h('div', { class: 'ab-wrap abv2' });
   const header = h('div', { class: 'ab-head' },
     h('span', { class: 'ab-round', text: 'جولة ' + st.round + ' / ' + ROUNDS }));
   wrap.appendChild(header);
@@ -33,15 +33,10 @@ export function autobusBoard(st, seat, names, act) {
     const prev = h('button', {type:'button',class:'btn line sm',text:'السابق', onclick:()=> go(current - 1,!locked)});
     const next = h('button', {type:'button',class:'btn line sm',text:'التالي', onclick:()=> go(current + 1,!locked)});
     const nav = h('div', {class:'ab-step'}, prev, progress, next);
-    const values = h('div', {class:'ab-nav',role:'group','aria-label':'اختيار نقاط الإجابة'});
-    // Offline layout only. Do not consume or award points until the rule is confirmed.
-    for (let n = 1; n <= 10; n++) values.appendChild(h('button', {
-      type:'button',class:'ab-index',text:nums.format(n),'aria-label':nums.format(n)+' نقاط',disabled:true
-    }));
     const updateNav = () => {
       prev.disabled = current <= 0;
       next.disabled = current >= st.cats.length - 1;
-      progress.textContent = nums.format(current + 1) + ' / ' + nums.format(st.cats.length);
+      progress.textContent = nums.format(current + 1) + ' من ' + nums.format(st.cats.length);
     };
     function go(i, focus = false) {
       if (i < 0 || i >= vals.length) return;
@@ -77,7 +72,7 @@ export function autobusBoard(st, seat, names, act) {
       finally { pending = false; submit.disabled = false; }
     } });
     header.append(locked ? close : submit);
-    wrap.append(h('div', { class:'ab-question' }, prompt, input), values, nav, waiting);
+    wrap.append(h('div', { class:'ab-question' }, prompt, input), nav, waiting);
     const tick = () => {
       const left = Math.max(0, Math.ceil((ROUND_MS - (Date.now() - state.roundStart)) / 1000));
       const text = '0:' + String(left).padStart(2, '0');
