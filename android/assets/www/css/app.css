@@ -1018,3 +1018,51 @@ body.has-content .brandwm{display:none}
 /* الأزرار العائمة اتشالت: الدردشة والمكالمة في الشريط العلوي */
 .roomview:has(.dm-table) .rg-acts{display:none !important}
 .roomview:has(.dm-table) .rg-leave{margin-top:6px}
+/* شطرنج: بورد بنفسجي/ذهبي وقطع بهويتنا */
+.roomview .ch-board{border:3px solid rgba(240,199,94,.75);border-radius:14px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.5), inset 0 0 24px rgba(0,0,0,.35);background:#1E0C3A;padding:0}
+.roomview .ch-sq.light{background:linear-gradient(160deg,#F4DFA8,#E4C87E)}
+.roomview .ch-sq.dark{background:linear-gradient(160deg,#4A2382,#2C1150)}
+.roomview .ch-sq.last{box-shadow:inset 0 0 0 3px #F2CE6A}
+.roomview .ch-sq.sel{box-shadow:inset 0 0 0 3px #63D68A}
+.roomview .ch-sq{position:relative;font-size:30px}
+.roomview .ch-pc.w{color:#FFF6E0;text-shadow:0 2px 3px rgba(0,0,0,.55), 0 0 10px rgba(242,206,106,.35)}
+.roomview .ch-pc.b{color:#1B0A33;text-shadow:0 1px 2px rgba(255,255,255,.35), 0 0 10px rgba(0,0,0,.6)}
+.roomview .sn-info{background:rgba(20,8,42,.55);border:1px solid rgba(240,199,94,.28);border-radius:10px;padding:3px 10px;display:inline-block;margin:3px auto;font-size:11px}
+.roomview .rg-area{text-align:center}
+.roomview .rg-clock{margin-top:6px;background:linear-gradient(180deg,#F9DC8A,#E0AA39);color:#2A1206;font-weight:800;border-radius:12px;padding:2px 12px;font-size:14px;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgba(224,170,57,.35)}
+.roomview .rg-clock.low{background:linear-gradient(180deg,#F6A08F,#D9534F);color:#2A0A06}
+.roomview .ch-board{width:100%;max-width:100%}
+.roomview:has(.ch-board){display:flex;flex-direction:column;min-height:100dvh}
+.roomview:has(.ch-board) .rg-area{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+.roomview .tn-score, .roomview .ab-scores{color:#E8D9B8}
+.roomview .tcard{background:linear-gradient(160deg,#FFFDF4,#EFDDB6);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.roomview .tcard.play{box-shadow:0 0 0 2px #63D68A, 0 6px 14px rgba(99,214,138,.35)}
+/* طرنيب: ترابيزة كاملة + كروت أكبر */
+.roomview:has(.tn-wrap){display:flex;flex-direction:column;min-height:100dvh}
+.roomview:has(.tn-wrap) .rg-area{flex:1 1 auto;display:flex;min-height:0}
+.tn-wrap{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.roomview:has(.tn-wrap) .rg-win{display:none}
+.roomview:has(.tn-wrap) .rg-players{gap:6px}
+.roomview:has(.tn-wrap) .rg-pc{padding:8px 6px}
+.roomview:has(.tn-wrap) .rg-av{width:44px;height:44px;font-size:18px}
+.tn-table{flex:1 1 auto;min-height:170px;display:flex;gap:10px;justify-content:center;align-items:center;background:radial-gradient(120% 90% at 50% 0%, #4A2382 0%, #2C1150 55%, #1B0A33 100%);border:2px solid rgba(240,199,94,.55);border-radius:20px;box-shadow:inset 0 0 30px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.4)}
+.tn-slot{gap:4px}
+.tcard{min-width:46px;height:66px;border-radius:8px}
+.tcard .tr{font-size:15px}
+.tcard .ts{font-size:15px}
+.tcard.sm{min-width:54px;height:78px}
+.tcard.sm .tr,.tcard.sm .ts{font-size:17px}
+.tn-hand{justify-content:center;flex-wrap:wrap;gap:4px;margin-top:auto;padding-bottom:4px}
+.tn-score{font-size:10px;color:#E8D9B8;background:rgba(20,8,42,.5);border:1px solid rgba(240,199,94,.25);border-radius:10px;padding:3px 8px}
+.tn-bids{justify-content:center}
+.roomview .xo-grid{width:min(340px,92vw);min-height:0}
+.roomview .xo-cell{width:100%;min-width:0}
+.roomview .sn-grid{width:100%;border-radius:16px}
+.roomview .sn-n{font-size:9px;opacity:.85}
+.roomview .sn-gl{font-size:9px;font-weight:800;color:#F2CE6A;line-height:1}
+.roomview .sn-gl.down{color:#F08A7E}
+.roomview .sn-c{position:relative;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.roomview .sn-c.lad{border-color:rgba(242,206,106,.7);background:linear-gradient(180deg, rgba(242,206,106,.16), rgba(72,34,124,.9))}
+.roomview .sn-c.snk{border-color:rgba(240,138,126,.6);background:linear-gradient(180deg, rgba(240,138,126,.14), rgba(72,34,124,.9))}
+.roomview:has(.sn-grid){display:flex;flex-direction:column;min-height:100dvh}
+.roomview:has(.sn-grid) .rg-area{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}

@@ -347,6 +347,7 @@ export function roomView(deps) {
         const isLadder = !!LADDERS[n], isSnake = !!SNAKES[n];
         cells.push(h('div', { class: 'sn-c' + (isLadder ? ' lad' : '') + (isSnake ? ' snk' : '') + (n === GOAL ? ' goal' : '') },
           h('span', { class: 'sn-n', text: String(n) }),
+          isLadder ? h('span', { class: 'sn-gl', text: '↑' + LADDERS[n] }) : isSnake ? h('span', { class: 'sn-gl down', text: '↓' + SNAKES[n] }) : null,
           here.length ? h('span', { class: 'sn-tok' + (here[0] === seat ? ' me' : '') }, h('i'), h('i', { class: here.length > 1 ? '' : 'hidden' })) : null));
       }
       if (row % 2 === 0) cells.reverse();
@@ -455,7 +456,16 @@ export function roomView(deps) {
     });
     area.appendChild(board);
     const cl = st.clocks || [0, 0];
-    area.appendChild(h('div', { class: 'sn-info', text: 'ساعتك ' + fmtClock(cl[seat]) + ' · ساعة الخصم ' + fmtClock(cl[1 - seat]) }));
+    const pcs = cards.querySelectorAll('.rg-pc');
+    const putClock = (idx, ms, mine) => {
+      const card = pcs[idx];
+      if (!card) return;
+      const old = card.querySelector('.rg-clock');
+      if (old) old.remove();
+      card.appendChild(h('div', { class: 'rg-clock' + (mine ? ' me' : '') + (ms < 60000 ? ' low' : ''), text: fmtClock(ms) }));
+    };
+    putClock(seat, cl[seat], true);
+    putClock(1 - seat, cl[1 - seat], false);
     if (st.last && st.last.san) area.appendChild(h('div', { class: 'sn-info', text: 'آخر حركة: ' + st.last.san }));
     if (c.inCheck() && !st.result) area.appendChild(h('div', { class: 'sn-info', text: 'كش!' }));
     if (st.result) {
