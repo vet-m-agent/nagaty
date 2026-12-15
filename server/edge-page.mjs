@@ -5,11 +5,11 @@ import { PILOT_JS, PILOT_CSS } from './pilot-bundle.mjs';
 export const PILOT_HTML = `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>استميش — غرفة تجريبية</title>
+<title>استيميشن — غرفة تجريبية</title>
 <style>${PILOT_CSS}</style></head>
 <body>
 <main class="roomview">
-  <div class="rg-hdr"><div class="rg-t">استميش</div></div>
+  <div class="rg-hdr"><div class="rg-t">استيميشن</div></div>
   <div id="lobby" class="rg-area" style="padding:16px;display:flex;flex-direction:column;gap:10px">
     <label class="sn-info" for="name">اسمك</label>
     <input id="name" class="ab-inp" type="text" maxlength="24" autocomplete="off" placeholder="اكتب اسمك">
