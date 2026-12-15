@@ -7,7 +7,7 @@ export const START = [0, 26, 13, 39];     // بداية كل لاعب على ا�
 export const SAFE = [0, 8, 13, 21, 26, 34, 39, 47]; // خانات الأمان (بدايات + نجوم)
 
 export function init(n) {
-  const players = n || 2;
+  const players = (n && typeof n === 'object' ? n.players : n) || 2;
   return {
     players,
     tokens: Array.from({ length: players }, () => [-1, -1, -1, -1]), // -1 = في البيت
