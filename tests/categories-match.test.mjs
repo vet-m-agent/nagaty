@@ -50,3 +50,37 @@ test('Arabic normalizer removes diacritics, tatweel and alef variants but not di
  assert.equal(answerKey('  إِحْـسان '),'احسان');
  assert.notEqual(answerKey('لعبة'),answerKey('لعبه'));
 });
+
+const startHost=(host,length=10,players=3)=>startCategories({length,players,host,prompts:Array.from({length},()=>({category:'اسم',letter:'أ'}))});
+
+test('the room host is the reviewer and no other seat can decide',()=>{
+ const s=startHost(2);
+ assert.equal(s.host,2);
+ assert.throws(()=>startHost(3),/INVALID_HOST/);
+ assert.throws(()=>startHost(-1),/INVALID_HOST/);
+ let m=pick(s,0,3,'أحمد'); m=pick(m,1,4,'أسعد'); m=pick(m,2,5,'أمل');
+ assert.throws(()=>resolveCategories(m,[true,true,true],{judge:1}),/NOT_THE_HOST/);
+ const done=resolveCategories(m,[true,true,true],{judge:2});
+ assert.deepEqual(done.scores,[3,4,5]);
+});
+
+test('answers a dictionary recognises need no host decision; unknown ones wait for the host',()=>{
+ let s=startHost(0);
+ s=pick(s,0,5,'أحمد'); s=pick(s,1,6,'زياد'); s=pick(s,2,7,'أمل');
+ const reviewed=categoriesReview(s);
+ assert.deepEqual(reviewed.map(r=>r.needsReview),[true,false,true]);
+ assert.throws(()=>resolveCategories(s,[null,null,null],{judge:0,known:[true,false,false]}),/UNREVIEWED_ANSWER/);
+ const done=resolveCategories(s,[false,false,true],{judge:0,known:[true,false,false]});
+ assert.deepEqual(done.scores,[5,0,7]);
+ assert.deepEqual(done.last.results.map(r=>r.accepted),[true,false,true]);
+});
+
+test('host may judge their own answer, and duplicates stay zero whoever judges',()=>{
+ let s=startHost(0,10,2);
+ s=pick(s,0,9,'أحمد'); s=pick(s,1,9,'احمد');
+ const reviewed=categoriesReview(s);
+ assert.deepEqual(reviewed.map(r=>r.duplicate),[true,true]);
+ assert.deepEqual(reviewed.map(r=>r.needsHost),[false,false]);
+ const done=resolveCategories(s,[true,true],{judge:0});
+ assert.deepEqual(done.scores,[0,0]);
+});

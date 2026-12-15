@@ -14,6 +14,15 @@ Rooms expire after six hours with no member action. Reads never extend that wind
 
 The main app must not be rebuilt while the relay question is open: a build from this tree has STUN only, and a build from the deployed tree re-embeds the exposed static relay credential. A standalone games page was assessed and is **not approved**; keep it as an optional path only, with its limitations (no in-app entry point, no group voice, second backend). The reusable work stays in this private server and its tests.
 
+## Categories reviewer (confirmed 15 Dec 2026)
+
+Hosam confirmed the room host (the leader) reviews answers the dictionary does not recognise. The engine now stores the host seat, refuses judgements from any other seat (`NOT_THE_HOST`), and accepts an optional per-seat `known` flag so dictionary-recognised answers are settled without the host; every remaining answer waits for the host's boolean. Duplicate and wrong-letter answers still score zero for everyone regardless of the judgement, and a host who is also a player may judge their own answer because the rule does not separate the roles.
+
+Still open, and deliberately not guessed:
+- There is no dictionary in the app yet, so today every valid, non-duplicate answer needs the host. Decide whether that is intended or whether a word list should settle the easy ones first.
+- Nothing decides for the host if they are idle or disconnected; the round stays in review. Decide whether there is a fallback and what it is.
+- Confirm that a host cannot reject an answer the dictionary recognises, which is how it is built.
+
 ## Before staging
 
 - Use a verified account with hard free limits. The template targets SQLite Durable Objects; change the sample Firebase project to the verified app project only in an authorized environment. Enable only the verified web and Android fallback origins. Verify Firebase tokens separately from room membership. Store private roles, cards, decisions, and unsubmitted votes only in the per-room authority; never in Firestore's shared room document or HTML. Define room expiry and deletion behavior before public use.

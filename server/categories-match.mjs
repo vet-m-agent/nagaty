@@ -6,10 +6,11 @@ export const answerKey = (input) => String(input || '').normalize('NFKC')
   .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu, '')
   .replace(/[أإآٱ]/gu,'ا').replace(/\s+/gu,' ').trim().toLowerCase();
 
-export function startCategories({players,length,prompts}) {
+export function startCategories({players,length,prompts,host=0}) {
   if (!LENGTHS.includes(length) || !Number.isInteger(players) || players<2 || players>6 || !Array.isArray(prompts) || prompts.length!==length) throw new Error('INVALID_MATCH');
+  if (!Number.isInteger(host) || host<0 || host>=players) throw new Error('INVALID_HOST');
   if (prompts.some(p=>typeof p?.category!=='string'||!p.category.trim()||Array.from(answerKey(p.letter)).length!==1)) throw new Error('INVALID_PROMPTS');
-  return {n:players,length,prompts:prompts.map(p=>({letter:p.letter,category:p.category})),question:1,phase:'answer',
+  return {n:players,host,length,prompts:prompts.map(p=>({letter:p.letter,category:p.category})),question:1,phase:'answer',
     scores:Array(players).fill(0),used:Array.from({length:players},()=>[]),
     picks:Array(players).fill(null),entries:Array(players).fill(null),last:null,result:null};
 }
@@ -20,7 +21,9 @@ function review(s) {
   return s.entries.map((entry,i)=>{
     const duplicate=!!entry?.key && count.get(entry.key)>1;
     const starts=!!entry?.key && entry.key.startsWith(answerKey(s.prompts[s.question-1].letter));
-    return {seat:i,answer:entry?.answer ?? '',points:s.picks[i],duplicate,starts,needsReview:starts&&!duplicate};
+    const known=entry?.known===true;
+    return {seat:i,answer:entry?.answer ?? '',points:s.picks[i],duplicate,starts,known,needsReview:starts&&!duplicate,
+      needsHost:starts&&!duplicate&&!known};
   });
 }
 export function categoriesAction(s, i, action) {
@@ -45,10 +48,19 @@ export function categoriesReview(s) {
   if(s.phase!=='review') throw new Error('ROUND_NOT_READY');
   return review(s);
 }
-export function resolveCategories(s, judgments) {
+// The room host is the reviewer for answers a dictionary does not recognise.
+// Callers pass `known` per seat when a dictionary settles an answer; only the
+// remaining seats need the host's judgement, and only the host may supply it.
+export function resolveCategories(s, judgments, {known=null, judge=null}={}) {
+  if (judge!==null && judge!==s.host) throw new Error('NOT_THE_HOST');
+  const knownFlags = Array.isArray(known) ? known.map(v=>v===true) : null;
   const reviewed = categoriesReview(s);
-  if (!Array.isArray(judgments)||judgments.length!==s.n||reviewed.some((r,i)=>r.needsReview&&typeof judgments[i]!=='boolean')) throw new Error('UNREVIEWED_ANSWER');
-  const results=reviewed.map(r=>({...r,awarded:r.needsReview&&judgments[r.seat]===true?r.points:0,accepted:r.needsReview&&judgments[r.seat]===true}));
+  const pending = reviewed.map((r,i)=>r.needsReview && !(knownFlags?.[i]===true));
+  if (!Array.isArray(judgments)||judgments.length!==s.n||reviewed.some((r,i)=>pending[i]&&typeof judgments[i]!=='boolean')) throw new Error('UNREVIEWED_ANSWER');
+  const results=reviewed.map((r,i)=>{
+    const accepted = pending[i] ? judgments[i]===true : r.needsReview;
+    return {...r,awarded:accepted?r.points:0,accepted};
+  });
   const scores=s.scores.map((n,i)=>n+results[i].awarded);
   const done=s.question===s.length;
   return {...s,scores,phase:done?'done':'result',last:{question:s.question,prompt:s.prompts[s.question-1],results},
