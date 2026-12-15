@@ -30,13 +30,25 @@ async function api(path, body) {
   if (!res.ok) throw new Error(out.error || 'ROOM_UNAVAILABLE');
   return out;
 }
-function start(code, lobby) {
+// A room is not playable until it is full, and the table answers NOT_FOUND
+// until then. Wait in the lobby with the code and the names instead of showing
+// that error to the person who just created the room.
+async function start(code, lobby) {
   state.code = code;
   el('lobby').style.display = 'none';
+  el('share').textContent = code;
+  const waiting = v => status('الغرفة: ' + code + ' — ' + v.names.length + ' / ' + v.maxPlayers + (v.names.length < v.maxPlayers ? '\n' + v.names.join(' · ') : ''));
+  let view = lobby;
+  if (view) waiting(view);
+  while (view && !view.ready) {
+    await new Promise(r => setTimeout(r, 1500));
+    try { view = await api('/private-lobby/' + code); waiting(view); }
+    catch (e) { return status(e.message); }
+  }
+  if (!view) return status('الغرفة: ' + code);
   area.hidden = false;
+  status('الغرفة: ' + code + ' — ' + view.names.length + ' / ' + view.maxPlayers);
   mountPrivateTable({endpoint: base + '/private-table/' + code, headers: () => ({Authorization: 'Bearer ' + token}), area, pollInterval: 800, onError: e => status(e.message)});
-  status(lobby ? 'الغرفة: ' + code + ' — ' + lobby.names.length + ' / ' + lobby.maxPlayers : 'الغرفة: ' + code);
-  if (lobby) el('share').textContent = code;
 }
 el('create').onclick = async () => {
   try {
