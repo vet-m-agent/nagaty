@@ -16,7 +16,24 @@ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>'ABCDEFGH
 const ROUTE=/^\/(private-table|private-lobby|private-audio|private-chat)\/([A-HJ-NP-Z2-9]{8})(\/join)?$/;
 
 export class PrivateRoomObject {
- constructor(state){this.storage=state.storage;}
+ constructor(state){this.storage=state.storage;this.waiters=new Set();this.signalEpoch=0;}
+ wakeRoomReaders(){this.signalEpoch++;for(const notify of [...this.waiters])notify();}
+ async waitForRoomRevision(req,uid){
+  const query=new URL(req.url).searchParams;
+  const after=query.get('after');
+  const ms=Math.min(10000, Number(query.get('wait')||0));
+  if(after===null||!/^\d+$/.test(after)||!Number.isInteger(ms)||ms<1||this.waiters.size>=24)return;
+  const observed=this.signalEpoch;
+  const record=(await this.storage.get('table'))?.room;
+  if(req.signal.aborted||!record?.seats.includes(uid)||record.version!==Number(after)||observed!==this.signalEpoch)return;
+  await new Promise(resolve=>{
+   let timer;
+   const done=()=>{clearTimeout(timer);this.waiters.delete(done);req.signal.removeEventListener('abort',done);resolve();};
+   this.waiters.add(done);
+   req.signal.addEventListener('abort',done,{once:true});
+   timer=setTimeout(done,ms);
+  });
+ }
  async fetch(req){
   const uid=req.headers.get('X-Internal-Verified-Uid');
   const roomCode=req.headers.get('X-Internal-Room');
@@ -96,7 +113,10 @@ export class PrivateRoomObject {
       return outcome.out;
     })
   }});
-  return roomHandler(req);
+  if(req.method==='GET')await this.waitForRoomRevision(req,uid);
+  const response=await roomHandler(req);
+  if(req.method==='POST'&&response.ok)this.wakeRoomReaders();
+  return response;
  }
 }
 
@@ -165,7 +185,7 @@ export function buildRoomWorker({authenticate,randomCode=code}){
      if(req.method==='POST')return forward(m[2],'/audio',await readJson(req,67000));
      return error('METHOD_NOT_ALLOWED',405);
     }
-    if(req.method==='GET')return forward(m[2],path);
+    if(req.method==='GET')return forward(m[2],path+new URL(req.url).search);
     if(req.method==='POST')return forward(m[2],path,await readJson(req));
     return error('METHOD_NOT_ALLOWED',405);
    };

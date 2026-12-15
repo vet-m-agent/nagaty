@@ -27,7 +27,7 @@ export function createPrivateRoomAudio({endpoint, headers, getIce=async()=>[], p
  }
  async function send(payload){
   const hds=new Headers(await headers());
-  const options={headers:hds,cache:'no-store',method:payload?'POST':'GET'};
+  const options={headers:hds,redirect:'error',cache:'no-store',method:payload?'POST':'GET'};
   if(payload){hds.set('Content-Type','application/json');options.body=JSON.stringify(payload);}
   const res=await fetch(endpoint+(payload?'':'?after='+cursor),options);
   const out=await res.json();if(!res.ok)throw Error(out.error||'AUDIO_UNAVAILABLE');return out;

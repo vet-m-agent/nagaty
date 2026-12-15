@@ -69,3 +69,20 @@ test('optional staging gate denies a correctly signed-in account unless it is an
  const closed=fixture({REQUIRE_PILOT_ALLOWLIST:'1',PILOT_UIDS:''});
  assert.equal((await closed(1,'/private-lobby',{gameId:'jasees',name:'Test player'})).status,403);
 });
+
+test('held safe read waits for its known revision, releases on an atomic action, and rejects outsiders',async()=>{
+ const req=fixture(),root='/private-lobby';
+ const {code}=await req(0,root,{gameId:'estmish',name:'Host'}).then(r=>r.json());
+ for(let i=1;i<4;i++)await req(i,root+'/'+code+'/join',{name:'Player '+i});
+ const path='/private-table/'+code;
+ const own=await req(0,path).then(r=>r.json());
+ let ready=false;
+ const waiting=req(0,path+'?after=0&wait=2000').then(async r=>{ready=true;return r.json();});
+ await new Promise(resolve=>setTimeout(resolve,20));
+ assert.equal(ready,false);
+ assert.equal((await req(9,path+'?after=0&wait=2000')).status,404);
+ assert.equal((await req(own.publicState.turn,path,{version:0,action:{t:'dash',take:false}})).status,200);
+ const latest=await waiting;
+ assert.equal(latest.version,1);
+ assert.ok(latest.own.hand.length===13&&!Object.hasOwn(latest.publicState,'hands'));
+});

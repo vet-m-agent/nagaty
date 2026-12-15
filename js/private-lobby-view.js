@@ -61,7 +61,7 @@ export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabl
  function paint(){
   if(state.ready){
    wait.classList.add('hidden');
-   if(!stopTable)stopTable=mountPrivateTable({endpoint:api.origin+'/private-table/'+state.code,headers:api.headers,area:table,onError,pollInterval:2200});
+   if(!stopTable)stopTable=mountPrivateTable({endpoint:api.origin+'/private-table/'+state.code,headers:api.headers,area:table,onError,waitForChanges:true});
    return;
   }
   wait.replaceChildren(h('div',{class:'sn-info',text:state.names.length+' / '+state.maxPlayers+' لاعبين'}),
