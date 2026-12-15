@@ -7,9 +7,10 @@ export const START = [0, 26, 13, 39];     // بداية كل لاعب على ا�
 export const SAFE = [0, 8, 13, 21, 26, 34, 39, 47]; // خانات الأمان (بدايات + نجوم)
 
 export function init(n) {
-  const players = (n && typeof n === 'object' ? n.players : n) || 2;
+  const players = (typeof n === 'object' ? n?.players : n) === 4 ? 4 : 2;
+  const mode = players === 4 && n?.mode === 'teams' ? 'teams' : 'solo';
   return {
-    players,
+    players, mode,
     tokens: Array.from({ length: players }, () => [-1, -1, -1, -1]), // -1 = في البيت
     turn: 0, result: null, wins: new Array(players).fill(0), round: 1,
     seed: (Date.now() % 2147483647) || 11, last: null, dice: 0, rolls: 0
@@ -26,6 +27,21 @@ function trackOf(seat, pos) {
   return (START[seat] + pos) % TRACK;
 }
 
+const sameTeam = (s, a, b) => s.mode === 'teams' && Math.floor(a / 2) === Math.floor(b / 2);
+const complete = (tokens, seat) => tokens[seat].every((p) => p === DONE);
+const order = (s) => s.players === 4 ? [0, 2, 1, 3] : [0, 1];
+function nextSeat(s, seat, tokens = s.tokens) {
+  const seats = order(s);
+  for (let i = 1; i <= seats.length; i++) {
+    const pick = seats[(seats.indexOf(seat) + i) % seats.length];
+    if (s.mode !== 'teams' || !complete(tokens, pick)) return pick;
+  }
+  return seat;
+}
+export function legalTokens(s, seat, dice = s.dice) {
+  return (s.tokens[seat] || []).flatMap((p, i) => p === DONE || (p === -1 ? dice !== 6 : p + dice > DONE) ? [] : [i]);
+}
+
 export default {
   id: 'ludo',
   title: 'لودو',
@@ -37,10 +53,10 @@ export default {
   apply(s, action, seat) {
     if (action && action.t === 'rematch') {
       if (!s.result) return { error: 'الجولة لسه شغالة' };
-      const fresh = init(s.players);
+      const fresh = init({ players: s.players, mode: s.mode });
       fresh.wins = (s.wins || []).slice();
       fresh.round = (s.round || 1) + 1;
-      fresh.turn = (s.round || 1) % s.players;
+      fresh.turn = order(s)[(s.round || 1) % s.players];
       fresh.seed = s.seed + 1;
       return { state: fresh };
     }
@@ -48,20 +64,14 @@ export default {
     if (seat !== s.turn) return { error: 'دور الخصم' };
     if (!action || action.t !== 'roll') return { error: 'حركة غير معروفة' };
 
+    if (s.awaiting) return { error: 'اختار قطعة قبل ما ترمي تاني' };
     const r = nextRoll(s.seed);
     const dice = r.value;
-    const mine = s.tokens[seat].slice();
-
-    // لو مفيش حركة ممكنة، الدور بيعدي
-    const canMove = mine.some((p) => {
-      if (p === DONE) return false;
-      if (p === -1) return dice === 6;
-      return p + dice <= DONE;
-    });
+    const canMove = legalTokens(s, seat, dice).length > 0;
     if (!canMove) {
       return {
         state: Object.assign({}, s, {
-          seed: r.seed, dice, rolls: (s.rolls || 0) + 1, turn: (seat + 1) % s.players,
+          seed: r.seed, dice, rolls: (s.rolls || 0) + 1, turn: nextSeat(s, seat),
           last: { seat, dice, moved: false, reason: dice === 6 ? 'كل القطع خلصت' : 'مفيش حركة ممكنة' }
         })
       };
@@ -80,7 +90,7 @@ export default {
     if (!s.awaiting) return { error: 'ارم النرد الأول' };
     if (seat !== s.turn) return { error: 'دور الخصم' };
     const i = Number(action.token);
-    if (!(i >= 0 && i <= 3)) return { error: 'قطعة غلط' };
+    if (!Number.isInteger(i) || i < 0 || i > 3) return { error: 'قطعة غلط' };
     const pos = s.tokens[seat][i];
     const dice = s.dice;
     if (pos === DONE) return { error: 'القطعة خلصت' };
@@ -102,7 +112,7 @@ export default {
       const abs = trackOf(seat, nextPos);
       if (SAFE.indexOf(abs) < 0) {
         for (let other = 0; other < s.players; other++) {
-          if (other === seat) continue;
+          if (other === seat || sameTeam(s, seat, other)) continue;
           for (let k = 0; k < 4; k++) {
             const op = tokens[other][k];
             if (op >= 0 && op < TRACK && trackOf(other, op) === abs) {
@@ -114,17 +124,20 @@ export default {
       }
     }
 
-    const finished = tokens[seat].every((p) => p === DONE);
+    const finishedOwn = complete(tokens, seat);
+    const partner = s.mode === 'teams' ? (seat ^ 1) : null;
+    const finished = finishedOwn && (partner === null || complete(tokens, partner));
     const next = Object.assign({}, s, {
       tokens, awaiting: false,
       last: { seat, dice, token: i, moved: true, killed },
       // ٦ أو قتل = دور تاني
-      turn: (dice === 6 || killed) ? seat : (seat + 1) % s.players
+      turn: !finishedOwn && (dice === 6 || killed) ? seat : nextSeat(s, seat, tokens)
     });
     if (finished) {
       const wins = (s.wins || []).slice();
       wins[seat] += 1;
-      return { state: Object.assign(next, { result: { winner: seat }, wins, turn: seat }) };
+      if (partner !== null) wins[partner] += 1;
+      return { state: Object.assign(next, { result: { winner: seat, team: partner === null ? null : Math.floor(seat / 2) }, wins, turn: seat }) };
     }
     return { state: next };
   },

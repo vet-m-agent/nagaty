@@ -23,6 +23,7 @@ export const GAME_ICON = {
   chess: sv('<circle cx="12" cy="6.6" r="2.7"/><path d="M9.4 11.4h5.2l-1 5.2h-3.2z"/><path d="M6.8 20.4h10.4"/><path d="M9.4 16.6h5.2"/>'),
   jasees: sv('<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"/><path d="M16.4 4.6l2.2 2.2M18.6 4.6l-2.2 2.2"/>'),
   autobus: sv('<rect x="3" y="6" width="18" height="12" rx="2.6"/><circle cx="7.6" cy="19" r="1.6"/><circle cx="16.4" cy="19" r="1.6"/><path d="M3 13.6h18"/><path d="M8 6V4.4h8V6"/>'),
+  estmish: sv('<rect x="2.6" y="5" width="10.4" height="14" rx="2"/><path d="M9.4 9.4l5.2 2.4M9.4 14.6l5.2-2.4"/><path d="M17 7.6l4 2.2-4 2.2z" fill="currentColor"/>'),
   tarneeb: sv('<rect x="3.2" y="4" width="8.6" height="12.6" rx="1.8"/><path d="M12.6 8.4l6.2-1.9 3.2 10.2-6.2 1.9z"/><circle cx="7.5" cy="10.3" r="1" fill="currentColor"/>'),
   tawla: sv('<path d="M4 4v16M20 4v16"/><path d="M4 8.5h16M4 15.5h16"/><circle cx="9" cy="6.4" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="17.6" r="1.3" fill="currentColor"/>')
 };

@@ -5,21 +5,23 @@ import { h, ICON, toast, fmtTime } from './ui.js';
 import dominoes from './games/dominoes.js';
 import xo from './xo.js';
 import snakes, { LADDERS, SNAKES, GOAL } from './snakes.js';
-import ludo, { DONE } from './ludo.js';
+import ludo, { DONE, legalTokens } from './ludo.js';
 import { Chess } from '../vendor/chess.js';
-import { ludoBoard } from './ludoboard.js';
+import { ludoBoard, LUDO_PIECE_MARK } from './ludoboard.js';
 import tawla, { legalMoves as twMoves } from './tawla.js';
 import chess from './games/chess.js';
 import tarneeb from './tarneeb.js';
+import estmish from './estmish.js';
 import { tarneebBoard } from './tarneebboard.js';
+import { estmishBoard } from './estmishboard.js';
 import autobus from './autobus.js';
 import { autobusBoard } from './autobusboard.js';
 import jasees from './jasees.js';
 import { jaseesBoard } from './jaseesboard.js';
 import { tawlaBoard } from './tawlaboard.js';
 
-const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb, autobus, jasees };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب', autobus: 'أتوبيس كومبليت', jasees: 'الجاسوس' };
+const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb, autobus, jasees, estmish };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب', autobus: 'أتوبيس كومبليت', jasees: 'الجاسوس', estmish: 'استميش' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -54,7 +56,7 @@ const unpackAB = (s) => {
   while (answers.length < n) answers.push((s.cats || []).map(() => ''));
   return Object.assign({}, s, { answers });
 };
-const PACKED = { dominoes: 1, tarneeb: 1 };
+const PACKED = { dominoes: 1, tarneeb: 1, estmish: 1 };
 const packState = (gid, s) => (gid === 'autobus' ? packAB(s) : PACKED[gid] ? pack(s) : gid === 'ludo' ? packL(s) : s);
 const unpackState = (gid, s) => (gid === 'autobus' ? unpackAB(s) : PACKED[gid] ? unpack(s) : gid === 'ludo' ? unpackL(s) : s);
 
@@ -65,7 +67,7 @@ export function newCode() {
   return s;
 }
 
-const DISABLED_GAMES = { jasees: 'الجاسوس متوقف مؤقتًا لحد ما نظبط سرية الأدوار' };
+const DISABLED_GAMES = { jasees: 'الجاسوس متوقف مؤقتًا لحد ما نظبط سرية الأدوار', estmish: 'استميش تحت التجربة' };
 export async function createRoom(uid, name, gameId, opts) {
   const gid = RULES[gameId] ? gameId : 'dominoes';
   if (DISABLED_GAMES[gid]) throw new Error(DISABLED_GAMES[gid]);
@@ -76,6 +78,7 @@ export async function createRoom(uid, name, gameId, opts) {
     if (cur.exists()) continue;
     await setDoc(ref, {
       gameId: gid, code, seats: [uid], maxSeats: (opts && opts.seats) || maxSeatsOf(gid), names: { [uid]: name || 'لاعب' },
+      ...(gid === 'ludo' ? { mode: opts?.seats === 4 && opts?.mode === 'teams' ? 'teams' : 'solo' } : {}),
       state: null, version: 0, createdAt: Date.now(), updatedAt: Date.now(),
       seen: { [uid]: Date.now() }, host: uid
     });
@@ -133,7 +136,7 @@ async function dealIfReady(code, uid) {
     if ((v.seats || []).length < need || v.state) return;
     if (v.seats[0] !== uid) return;
     const rules = RULES[v.gameId] || dominoes;
-    const st = rules.init({ players: need });
+    const st = rules.init({ players: need, mode: v.mode });
     tx.update(ref, { state: packState(v.gameId, st), version: (v.version || 0) + 1, updatedAt: Date.now() });
   });
 }
@@ -279,6 +282,8 @@ export function roomView(deps) {
     voiceBtn.classList.toggle('hidden', !curOpp);
 
     cards.replaceChildren();
+    const ludoPanels = room.gameId === 'ludo' && room.state?.players === 4;
+    cards.classList.toggle('hidden', !!ludoPanels);
     if (seats.length <= 2) {
       cards.appendChild(playerCard(seat < 0 ? 0 : seat, true));
       cards.appendChild(h('span', { class: 'rg-vs', text: 'VS' }));
@@ -302,13 +307,15 @@ export function roomView(deps) {
     }
     const rules = rulesOf();
     const st = unpackState(room.gameId, room.state);
+    const compactAutobus = room.gameId === 'autobus' && st.phase === 'play';
+    root.classList.toggle('ab-room-play', compactAutobus);
     const chessSide = room.gameId === 'chess' ? (new Chess(st.fen).turn() === 'w' ? 0 : 1) : -1;
     const turnSeat = room.gameId === 'chess' ? chessSide : st.turn;
     const myTurn = !st.result && turnSeat === seat;
     const nm = (i) => ((room.names || {})[seats[i]] || (i === 0 ? 'الأول' : 'التاني'));
     const endTxt = room.gameId === 'jasees' ? (st.result ? (st.result.tie ? 'تعادل' : (st.result.winner === 'crew' ? 'اللاعبين كسبوا' : 'الجاسوس كسب')) : (st.phase === 'vote' ? 'تصويت · جولة ' + st.round : 'نقاش · جولة ' + st.round)) : room.gameId === 'autobus'
       ? (st.result ? (st.result.tie ? 'تعادل' : nm(st.result.winner) + ' كسب') : ('جولة ' + st.round + ' · حرف ' + st.letter))
-      : st.result ? (st.result.draw ? (st.result.why || 'تعادل') : nm(st.result.winner) + ' كسب' + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
+      : st.result ? (st.result.draw ? (st.result.why || 'تعادل') : (room.gameId === 'ludo' && st.result.team != null ? 'الفريق ' + (st.result.team + 1) + ' كسب' : nm(st.result.winner) + ' كسب') + (st.result.why ? ' · ' + st.result.why : '')) : (myTurn ? 'دورك الآن — ' + deps.myName() : 'دور ' + nm(turnSeat));
 
     pill.replaceChildren(h('span', { class: 'sp', text: '✦' }),
       h('span', { text: endTxt }),
@@ -330,6 +337,7 @@ export function roomView(deps) {
     else if (room.gameId === 'tarneeb') paintTarneeb(st, seat, myTurn);
     else if (room.gameId === 'autobus') paintAutobus(st, seat, myTurn);
     else if (room.gameId === 'jasees') paintJasees(st, seat, myTurn);
+    else if (room.gameId === 'estmish') paintEstmish(st, seat, myTurn);
     else paintDomino(st, seat, myTurn);
   }
 
@@ -396,14 +404,17 @@ export function roomView(deps) {
   /* ---------- لودو ---------- */
   function paintLudo(st, seat, myTurn) {
     area.replaceChildren();
-    area.appendChild(scoreRow(st, seat));
+    if (st.players === 2) area.appendChild(scoreRow(st, seat));
+    else area.appendChild(h('div', { class: 'ld-seatrow' }, ...st.tokens.map((tokens, i) => h('div', { class: 'ld-seat p' + i + (st.turn === i && !st.result ? ' live' : '') },
+      h('b', null, h('i', { class:'ld-mark', text:LUDO_PIECE_MARK[i] }), ' ', i === seat ? 'أنت' : room.names?.[room.seats[i]] || ('لاعب ' + (i + 1))),
+      h('span', { text: (st.mode === 'teams' ? 'فريق ' + (Math.floor(i / 2) + 1) + ' · ' : '') + tokens.filter((p) => p === DONE).length + '/4' })) )));
     area.appendChild(ludoBoard(st, seat, (ti) => doAct({ t: 'move', token: ti })));
     const last = st.last;
     area.appendChild(h('div', { class: 'sn-info', text: last
       ? ('آخر رمية: ' + last.dice + (last.moved ? (last.killed ? ' · قتلت قطعة' : '') : (last.reason ? ' · ' + last.reason : '')))
       : 'ارم النرد عشان تبدأ' }));
     if (!st.result) {
-      if (myTurn && st.awaiting) area.appendChild(h('div', { class: 'sn-info', text: 'اختار القطعة اللي تتحرك' }));
+      if (myTurn && st.awaiting) area.appendChild(h('div', { class: 'ld-choices' }, ...legalTokens(st, seat).map((i) => h('button', { class: 'btn sm', text: 'قطعة ' + (i + 1), onclick: () => doAct({ t: 'move', token: i }) }))));
       else if (myTurn) {
         area.appendChild(h('button', { class: 'btn wide sn-roll', onclick: () => doAct({ t: 'roll' }) },
           h('span', { class: 'ci', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>' }),
@@ -422,11 +433,24 @@ export function roomView(deps) {
     note.textContent = '٣ جولات · الجاسوس واحد منكم';
   }
 
-  /* ---------- أتوبيس كومبليت ---------- */
-  function paintAutobus(st, seat, myTurn) {
+  function paintEstmish(st, seat, myTurn) {
     area.replaceChildren();
     const nm = (room.seats || []).map((u, i) => (room.names || {})[u] || ('لاعب ' + (i + 1)));
-    area.appendChild(autobusBoard(st, seat, nm, (a) => doAct(a), myTurn));
+    area.appendChild(estmishBoard(st, seat, st.turn === seat, nm, (a) => doAct(a)));
+    note.textContent = '٤ لاعبين · ١٣ لفّة · الحكم ' + (st.trump < 0 ? 'صنز' : '♠♥♦♣'[st.trump]);
+  }
+
+  /* ---------- أتوبيس كومبليت ---------- */
+  function paintAutobus(st, seat, myTurn) {
+    const nm = (room.seats || []).map((u, i) => (room.names || {})[u] || ('لاعب ' + (i + 1)));
+    const existing = area.firstElementChild;
+    const key = st.phase === 'play' ? [st.round, st.roundStart, seat, st.locked[seat]].join(':') : '';
+    if (key && existing?.__abKey === key) existing.__update(st, nm);
+    else {
+      const board = autobusBoard(st, seat, nm, (a) => doAct(a));
+      board.__abKey = key;
+      area.replaceChildren(board);
+    }
     note.textContent = '٧ نقط لكل إجابة صح · ٥ جولات';
   }
 

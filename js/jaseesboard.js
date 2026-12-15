@@ -12,13 +12,25 @@ export function jaseesBoard(st, seat, names, act, view) {
   wrap.appendChild(h('div', { class: 'sn-info', text: 'جولة ' + st.round + ' / 3 · اللاعبين ' + st.scores.crew + ' · الجاسوس ' + st.scores.spy }));
 
   if (st.phase === 'discuss') {
-    const left = Math.max(0, Math.round((90000 - (Date.now() - (st.roundStart || 0))) / 1000));
-    wrap.appendChild(h('div', { class: 'sn-info', text: 'نقاش · فاضل ' + left + ' ثانية' }));
-    wrap.appendChild(h('button', { class: 'btn wide', text: left === 0 ? 'ابدأ التصويت' : 'استنى الوقت يخلص', onclick: () => act({ t: 'startvote' }) }));
+    const info = h('div', { class: 'sn-info' });
+    const start = h('button', { class: 'btn wide', text:'ابدأ التصويت', onclick: () => act({ t: 'startvote' }) });
+    const serverOffset = Number.isFinite(st.serverNow) ? st.serverNow - Date.now() : 0;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((90000 - (Date.now() + serverOffset - (st.roundStart || 0))) / 1000));
+      info.textContent = left ? 'نقاش · فاضل ' + left + ' ثانية' : 'وقت التصويت';
+      start.disabled = left > 0;
+    };
+    tick();
+    wrap.append(info, start);
+    requestAnimationFrame(() => {
+      if (!wrap.isConnected) return;
+      const iv = setInterval(() => { if (wrap.isConnected) tick(); else clearInterval(iv); }, 300);
+    });
   }
 
   if (st.phase === 'vote') {
-    const voted = st.votes[seat] !== null;
+    const flags = st.voted ?? st.votes?.map(v=>v !== null) ?? Array(names.length).fill(false);
+    const voted = flags[seat];
     wrap.appendChild(h('div', { class: 'sn-info', text: voted ? 'صوّتت · مستني الباقي' : 'صوّت لمين تحس إنه الجاسوس' }));
     const row = h('div', { class: 'js-votes' });
     names.forEach((n, i) => {
@@ -27,7 +39,7 @@ export function jaseesBoard(st, seat, names, act, view) {
       row.appendChild(b);
     });
     wrap.appendChild(row);
-    const waiting = st.votes.map((v, i) => (v === null ? names[i] : null)).filter(Boolean);
+    const waiting = flags.map((v, i) => (!v ? names[i] : null)).filter(Boolean);
     if (waiting.length) wrap.appendChild(h('div', { class: 'sn-info', text: 'مستني تصويت: ' + waiting.join(' · ') }));
   }
 

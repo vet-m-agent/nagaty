@@ -86,7 +86,9 @@ export default {
     if (s.result) return { error: 'الجولة خلصت' };
     if (seat !== s.turn) return { error: 'دور الخصم' };
 
+    if (!action || typeof action.t !== 'string') return { error: 'حركة غير معروفة' };
     if (action.t === 'play') {
+      if (!Number.isInteger(action.tile?.a) || !Number.isInteger(action.tile?.b)) return { error: 'اختار حجر' };
       const hand = s.hands[seat];
       const idx = hand.findIndex((t) => t.a === action.tile.a && t.b === action.tile.b);
       if (idx < 0) return { error: 'الحجر مش في إيدك' };

@@ -14,8 +14,15 @@ import * as Stories from './stories.js';
 import { VERSION, BUILD } from './version.js';
 import { brandMark } from './brand.js';
 import { t, getLang, setLang, applyLang } from './i18n.js';
+import { PRIVATE_ROOM_ORIGIN, PRIVATE_ROOM_VOICE } from './private-room-config.js';
+import { privateRoomApi, showPrivateLobby } from './private-lobby-view.js';
 
 const app = document.getElementById('app');
+const privateGames = PRIVATE_ROOM_ORIGIN ? [{id:'jasees',title:'الجاسوس'},{id:'estmish',title:'استميش'}] : [];
+const secureApi = PRIVATE_ROOM_ORIGIN ? privateRoomApi(PRIVATE_ROOM_ORIGIN, async () => {
+  if (!FB.auth.currentUser) throw Error('SIGN_IN_REQUIRED');
+  return FB.auth.currentUser.getIdToken();
+}) : null;
 let me = { uid: '', name: '', code: '', email: '', photo: '' };
 const MAX_PHOTO = 40000;
 let shell = null, chat = null, gameHost = null, gameEl = null, callEl = null, callTick = null, roomEl = null;
@@ -490,7 +497,7 @@ function playTab() {
       h('button', { class: 'btn', text: 'اعمل غرفة', onclick: () => makeRoom() }),
       h('button', { class: 'btn line', text: 'انضم بكود', onclick: () => joinSheet() }))));
   const grid = h('div', { class: 'tiles' });
-  for (const g of GAMES) {
+  for (const g of GAMES.concat(privateGames)) {
     grid.appendChild(h('button', { class: 'tile', onclick: () => gameRoomSheet(g.id) },
       h('span', { class: 'em', html: GAME_ICON[g.id] || '' }), h('span', { text: g.title })));
   }
@@ -990,21 +997,49 @@ function closeRoom() {
   roomEl = null;
 }
 
+function privateGameSheet(gameId) {
+  const s = sheet(GAME_NAMES[gameId] || 'لعبة');
+  const box = s.querySelector('.sheet');
+  const input = h('input', { type:'text', autocapitalize:'characters', autocomplete:'off', maxlength:8, placeholder:'كود الغرفة' });
+  const info = h('p', { class:'note' });
+  let working = false;
+  async function begin(create) {
+    if (working || !secureApi) return;
+    working = true; info.textContent = '';
+    try {
+      const lobby = create ? await secureApi.create(gameId, me.name) : await secureApi.join(input.value, me.name);
+      s.remove(); closeRoom();
+      roomEl = showPrivateLobby({ api:secureApi, lobby, onExit:()=>{closeRoom();renderShell();},
+        audioEnabled:PRIVATE_ROOM_VOICE, onError:()=>toast('في مشكلة في اتصال الغرفة') });
+      app.appendChild(roomEl); renderShell();
+    } catch { info.textContent = 'مش قادر أفتح الغرفة. اتأكد من الكود أو جرّب تاني.'; }
+    finally { working = false; }
+  }
+  box.append(h('button', {class:'btn wide',text:'اعمل غرفة',onclick:()=>begin(true)}),
+    h('div', {class:'field'},input),h('button',{class:'btn line wide',text:'انضم بكود',onclick:()=>begin(false)}),info);
+  app.appendChild(s);
+}
+
 // كل لعبة بتفتح غرفة بكود: اعمل غرفة أو انضم بكود
 function gameRoomSheet(gameId) {
+  if (privateGames.some(g=>g.id===gameId)) { privateGameSheet(gameId); return; }
   const nm = GAME_NAMES[gameId] || 'لعبة';
   const s = sheet(nm + ' أونلاين');
   const box = s.querySelector('.sheet');
   box.appendChild(h('div', { class: 'note', text: 'غرفة بكود، الحركة بتوصل فورًا، ودردشة وصوت جانب اللعبة.' }));
-  const mk = (seats) => async () => {
+  const mk = (seats, mode = 'solo') => async () => {
     s.remove();
-    try { openRoom(await createRoom(me.uid, me.name, gameId, seats ? { seats } : null)); }
+    try { openRoom(await createRoom(me.uid, me.name, gameId, seats ? { seats, mode } : null)); }
     catch (e) { toast('مش قادر أعمِل غرفة — جرّب تاني'); }
   };
   const gObj = GAMES.find((g) => g.id === gameId) || {};
   const maxP = gObj.maxPlayers || 2;
   if (gObj.fixedPlayers) {
     box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة (' + gObj.fixedPlayers + ' لاعبين)', onclick: mk(gObj.fixedPlayers) }));
+  } else if (gameId === 'ludo') {
+    box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة ١ ضد ١', onclick: mk(2) }));
+    box.appendChild(h('button', { class: 'btn line wide', text: 'اعمل غرفة ٤ لاعبين · فردي', onclick: mk(4) }));
+    box.appendChild(h('button', { class: 'btn line wide', text: 'اعمل غرفة ٢ ضد ٢ · فريقين', onclick: mk(4, 'teams') }));
   } else if (gameId === 'jasees') {
     box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة ٣ لاعبين', onclick: mk(3) }));
     box.appendChild(h('button', { class: 'btn line wide', text: 'اعمل غرفة ٤ لاعبين', onclick: mk(4) }));

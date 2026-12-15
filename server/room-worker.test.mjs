@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {buildRoomWorker,PrivateRoomObject} from './room-worker.mjs';
+const allowed='https://local.test';
+function fixture(){
+ const map=new Map();
+ const namespace={idFromName:id=>id,get:id=>{
+  if(map.has(id))return map.get(id);
+  const kv=new Map();let queue=Promise.resolve();
+  const store={get:async k=>structuredClone(kv.get(k)),put:async(k,v)=>kv.set(k,structuredClone(v)),transaction(cb){const r=queue.then(()=>cb(store));queue=r.catch(()=>{});return r;}};
+  const stub=new PrivateRoomObject({storage:store});map.set(id,stub);return stub;
+ }};
+ const env={APP_ORIGINS:allowed,PRIVATE_ROOMS:namespace};
+ const wk=buildRoomWorker({authenticate:async req=>req.headers.get('Authorization')?.match(/^Bearer test-(\d)$/)?.[1],randomCode:()=> 'ABC22222'});
+ const request=(actor,path,body,origin=allowed)=>wk.fetch(new Request(allowed+path,{method:body?'POST':'GET',headers:{Origin:origin,...(actor!==null?{Authorization:'Bearer test-'+actor}:{}),...(body?{'Content-Type':'application/json'}:{}),'X-Internal-Verified-Uid':'0'},body:body?JSON.stringify(body):undefined}),env);
+ return request;
+}
+test('private lobby supports six authenticated seats without exposing in-progress roster or role data to others',async()=>{
+ const req=fixture(), root='/private-lobby';
+ assert.equal((await req(null,root,{gameId:'jasees',name:'Host'})).status,401);
+ assert.equal((await req(0,root,{gameId:'jasees',name:'Host'},'https://wrong.test')).status,403);
+ const reqHost=await req(0,root,{gameId:'jasees',name:'Host'});assert.equal(reqHost.status,201);
+ const lobby=await reqHost.json();assert.equal(lobby.seat,0);assert.equal(lobby.ready,false);
+ const code=lobby.code;
+ assert.equal((await req(6,root+'/'+code)).status,404);
+ assert.equal((await req(0,'/private-table/'+code)).status,404);
+ const joined=await Promise.all(Array.from({length:5},(_,i)=>req(i+1,root+'/'+code+'/join',{name:'Player '+(i+1),uid:'0'})));
+ assert.ok(joined.every(r=>r.status===200));
+ assert.equal((await req(6,root+'/'+code+'/join',{name:'Extra'})).status,409);
+ const members=await Promise.all(Array.from({length:6},(_,i)=>req(i,'/private-table/'+code).then(r=>r.json())));
+ assert.equal(members.length,6);assert.equal(members.filter(v=>v.own.spy).length,1);
+ assert.equal(members.filter(v=>Object.hasOwn(v.own,'word')).length,5);
+ for(const v of members){assert.equal(v.publicState.lastRound,null);assert.ok(!Object.hasOwn(v.publicState,'spy'));}
+ assert.equal((await req(6,'/private-table/'+code)).status,404);
+});
+
+test('offline Estimation worker requires four players and returns only one hand per client',async()=>{
+ const req=fixture(), root='/private-lobby';
+ const {code}=await req(0,root,{gameId:'estmish',name:'Host'}).then(r=>r.json());
+ for(let i=1;i<=3;i++)assert.equal((await req(i,root+'/'+code+'/join',{name:'Player '+i})).status,200);
+ const state=await Promise.all(Array.from({length:4},(_,i)=>req(i,'/private-table/'+code).then(r=>r.json())));
+ assert.deepEqual(state[0].publicState.remaining,[13,13,13,13]);
+ assert.equal(new Set(state.flatMap(v=>v.own.hand.map(c=>c.s+':'+c.r))).size,52);
+ assert.ok(state.every(v=>!Object.hasOwn(v.publicState,'seed')&&!Object.hasOwn(v.publicState,'hands')));
+ const wrong=(state[0].publicState.turn+1)%4;
+ assert.equal((await req(wrong,'/private-table/'+code,{version:0,action:{t:'dash',take:false},actor:state[0].publicState.turn})).status,422);
+});
+
+test('private chat is room scoped and derives author seat from verified identity',async()=>{
+ const req=fixture(), root='/private-lobby';
+ const {code}=await req(0,root,{gameId:'jasees',name:'المضيف'}).then(r=>r.json());
+ const chat='/private-chat/'+code;
+ assert.equal((await req(2,chat)).status,404);
+ assert.equal((await req(1,root+'/'+code+'/join',{name:'اختبار'})).status,200);
+ const posted=await req(1,chat,{text:'رسالة اختبار',seat:0,name:'المضيف'});
+ assert.equal(posted.status,201);
+ const {messages}=await req(0,chat).then(r=>r.json());
+ assert.equal(messages[0].seat,1);
+ assert.equal(messages[0].name,'اختبار');
+ assert.equal(messages[0].text,'رسالة اختبار');
+ assert.equal((await req(2,chat)).status,404);
+});

@@ -1,0 +1,79 @@
+import { h, ICON, copyText } from './ui.js';
+import { createPrivateRoomAudio } from './private-room-audio.js';
+import { mountPrivateTable } from './private-table-view.js';
+const allowedCode=/^[A-HJ-NP-Z2-9]{8}$/;
+const gameTitle={jasees:'الجاسوس',estmish:'استميش'};
+export function privateRoomApi(origin, getToken){
+ const base=new URL(origin);
+ if(base.protocol!=='https:'||base.username||base.password)throw Error('INVALID_ROOM_ORIGIN');
+ const headers=async()=>({Authorization:'Bearer '+await getToken()});
+ const request=async(path,data,signal)=>{
+  const hd=new Headers(await headers());
+  if(data)hd.set('Content-Type','application/json');
+  const res=await fetch(base.origin+path,{headers:hd,method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,redirect:'error',cache:'no-store',signal});
+  const out=await res.json();
+  if(!res.ok)throw Error(out.error||'ROOM_UNAVAILABLE');return out;
+ };
+ return {origin:base.origin,headers, request,
+  create:(gameId,name)=>request('/private-lobby',{gameId,name}),
+  join:(code,name)=>{const clean=String(code).trim().toUpperCase();if(!allowedCode.test(clean))throw Error('BAD_CODE');return request('/private-lobby/'+clean+'/join',{name});}};
+}
+export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabled=false, getIce}) {
+ let state=lobby, alive=true, monitor=null,chatWatch=null,stopTable=null;
+ const aborted=new AbortController();
+ const endpoint='/private-lobby/'+state.code;
+ const root=h('div',{class:'roomview'});
+ const name=h('div',{class:'rg-t',text:gameTitle[state.gameId]||'غرفة'});
+ const code=h('button',{class:'rg-chip',type:'button',text:'#'+state.code,title:'انسخ كود الغرفة',onclick:()=>copyText(state.code)});
+ const chatBtn=h('button',{class:'rg-ic',html:ICON.chats,type:'button',title:'دردشة الغرفة','aria-expanded':'false',onclick:()=>toggleChat()});
+ root.append(h('div',{class:'rg-hdr'},h('button',{class:'rg-ic',html:ICON.back,title:'رجوع',onclick:onExit}),h('div',{class:'rg-hdr-mid'},name,code),chatBtn));
+ const wait=h('div',{class:'rg-area'});
+ const table=h('div',{class:'rg-area'});
+ const list=h('div',{class:'roomchat-list'});
+ const input=h('input',{type:'text',placeholder:'اكتب رسالة',maxlength:200,autocomplete:'off'});
+ const chat=h('div',{class:'roomchat hidden'},list,h('form', { class:'ra-chat-compose', onsubmit:async e=>{
+  e.preventDefault();const text=input.value.trim();if(!text)return;
+  try{const r=await api.request('/private-chat/'+state.code,{text},aborted.signal);if(input.value.trim()===text)input.value='';drawChat(r);}
+  catch(err){if(alive)onError(err);}
+ } }, input,h('button',{class:'btn sm',text:'إرسال',type:'submit'})));
+ root.append(wait,table,chat);
+ let audio=null;
+ if(audioEnabled&&typeof getIce==='function'){
+  audio=createPrivateRoomAudio({endpoint:api.origin+'/private-audio/'+state.code,headers:api.headers,getIce:()=>getIce(state.code)});
+  root.insertBefore(audio,wait);
+ }
+ function drawChat(out){
+  const items=out.messages||[];
+  list.replaceChildren(...items.map(m=>h('div',{class:'rcm'+(m.seat===state.seat?' me':'')},h('b',{text:m.name+': '}),h('span',{text:m.text}))));
+  list.scrollTop=list.scrollHeight;
+ }
+ async function pollChat(){
+  if(!alive||chat.classList.contains('hidden'))return;
+  try{drawChat(await api.request('/private-chat/'+state.code,null,aborted.signal));}
+  catch(e){if(alive)onError(e);}
+  if(alive&&!chat.classList.contains('hidden'))chatWatch=setTimeout(pollChat,3000);
+ }
+ function toggleChat(){
+  const open=chat.classList.toggle('hidden')===false;
+  chatBtn.setAttribute('aria-expanded',String(open));clearTimeout(chatWatch);
+  if(open)pollChat();
+ }
+ function paint(){
+  if(state.ready){
+   wait.classList.add('hidden');
+   if(!stopTable)stopTable=mountPrivateTable({endpoint:api.origin+'/private-table/'+state.code,headers:api.headers,area:table,onError,pollInterval:2200});
+   return;
+  }
+  wait.replaceChildren(h('div',{class:'sn-info',text:state.names.length+' / '+state.maxPlayers+' لاعبين'}),
+   h('div',{class:'sn-info',text:state.names.join(' · ')}),h('button',{class:'btn wide',text:'انسخ كود الغرفة',onclick:()=>copyText(state.code)}));
+ }
+ async function next(){
+  if(!alive||state.ready)return;
+  try{state=await api.request(endpoint,null,aborted.signal);if(alive)paint();}
+  catch(e){if(alive)onError(e);}
+  if(alive&&!state.ready)monitor=setTimeout(next,2300);
+ }
+ root.__stop=()=>{alive=false;aborted.abort();clearTimeout(monitor);clearTimeout(chatWatch);stopTable?.();audio?.__leave();};
+ paint(); if(!state.ready)monitor=setTimeout(next,2300);
+ return root;
+}

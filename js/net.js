@@ -1,12 +1,6 @@
 // الاتصال: PeerJS على البروكر العام المجاني (0.peerjs.com) — بدون حساب ولا سيرفر
-// ICE: STUN جوجل + TURN عام مجاني (عشان يعدي شبكات الموبايل)
-const ICE = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-  { urls: 'turn:global.relay.metered.ca:80', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' },
-  { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' },
-  { urls: 'turn:global.relay.metered.ca:443', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' },
-  { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' }
-];
+// المسار القديم بيعمل اتصال مباشر بس، من غير بيانات relay محفوظة في التطبيق.
+const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 
 export const newId = () =>
   'ngt-' + Math.random().toString(36).slice(2, 6) + Math.random().toString(36).slice(2, 6);

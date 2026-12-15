@@ -55,6 +55,7 @@ export default {
   icon: '🎯',
   ready: true,
   players: 2,
+  maxPlayers: 4,
 
   init() { return fresh(); },
 

@@ -114,18 +114,16 @@ console.log('دومينو');
   ok('اللي مش دوره يترفض', !!wrongSeat.error, wrongSeat.error);
   const pass = dominoes.apply(s, { t: 'pass' }, turn);
   ok('الباص مع وجود المخزن يترفض', !!pass.error, pass.error);
-  // لعب حجر مطابق
-  const L = s.board[0].a, R = s.board[s.board.length - 1].b;
-  const hand = s.hands[turn];
-  const match = hand.find((t) => t.a === L || t.b === L || t.a === R || t.b === R);
-  if (match) {
-    const play = dominoes.apply(s, { t: 'play', tile: { a: match.a, b: match.b }, end: 'right' }, turn);
-    ok('لعب حجر مطابق بيوسّع الطاولة', !play.error && play.state.board.length === 2, play.error);
-    ok('الدور بينتقل', !play.error && play.state.turn === 1 - turn);
-  } else {
-    const draw = dominoes.apply(s, { t: 'draw' }, turn);
-    ok('السحب بيضيف حجر للإيد', !draw.error && draw.state.hands[turn].length === hand.length + 1, draw.error);
-  }
+  // اختبر اللعب والسحب بحالتين ثابتتين بدل الاعتماد على ورق متوزع عشوائيًا.
+  const playHand = { ...s, turn: 0, board: [{a:6,b:6}], hands: [[{a:1,b:6},{a:1,b:2}],[{a:2,b:5}]] };
+  const play = dominoes.apply(playHand, {t:'play',tile:{a:1,b:6},end:'right'},0);
+  ok('لعب حجر مطابق بيوسّع الطاولة', !play.error && play.state.board.length === 2, play.error);
+  ok('الدور بينتقل', !play.error && play.state.turn === 1);
+  const drawHand = { ...playHand, stock:[{a:4,b:6}], hands:[[{a:1,b:2}], [{a:2,b:5}]] };
+  const draw = dominoes.apply(drawHand,{t:'draw'},0);
+  ok('السحب بيضيف حجر للإيد', !draw.error && draw.state.hands[0].length === 2, draw.error);
+  const empty = dominoes.apply(playHand,{t:'play',end:'right'},0);
+  ok('طلب اللعب اللي مالوش حجر بيترد من غير ما يوقع اللعبة', !!empty.error);
   // قفل: مفيش مخزن ومفيش حجر ينفع
   const lock = { board: [{ a: 6, b: 6 }], hands: [[{ a: 1, b: 1 }], [{ a: 2, b: 2 }]], stock: [], turn: 0, passed: [false, false], result: null, score: [0, 0], round: 1 };
   const p1 = dominoes.apply(lock, { t: 'pass' }, 0);
@@ -230,11 +228,12 @@ console.log('دومينو ٢ ضد ٢');
   const s = dominoes.init({ players: 4 });
   ok('٤ إيدين والمخزن فاضي (البداية على البورد)', s.hands.length === 4 && s.hands.reduce((n, h) => n + h.length, 0) === 27 && s.stock.length === 0 && s.board.length === 1, s.hands.map((h) => h.length));
   ok('عدد اللاعبين ٤', s.n === 4, s.n);
-  const seat = s.turn;
-  const tile = s.hands[seat].find((t) => t.a === s.board[0].a || t.b === s.board[0].a || t.a === s.board[s.board.length - 1].b || t.b === s.board[s.board.length - 1].b);
-  const r = dominoes.apply(s, { t: 'play', tile, end: 'right' }, seat);
+  const seat = 0;
+  const tile = {a:1,b:6};
+  const playHand = { ...s, turn:seat, board:[{a:6,b:6}], hands:[[tile,{a:2,b:2}],[{a:0,b:0}],[{a:1,b:1}],[{a:3,b:3}]] };
+  const r = dominoes.apply(playHand, {t:'play',tile,end:'right'},seat);
   ok('الدور بيلف ٠→١→٢→٣', !r.error && r.state.turn === (seat + 1) % 4, r.error || r.state.turn);
-  const notYourTurn = dominoes.apply(r.state, { t: 'play', tile, end: 'right' }, (seat + 2) % 4);
+  const notYourTurn = dominoes.apply(r.state, {t:'play',tile,end:'right'},(seat + 2) % 4);
   ok('مينفعش تلعب مش في دورك', !!notYourTurn.error, notYourTurn.error);
   const block = Object.assign({}, dominoes.init({ players: 4 }), { stock: [], board: [{ a: 0, b: 0 }], passed: [false, false, false, false], turn: 0 });
   block.hands = [[{ a: 1, b: 1 }], [{ a: 6, b: 6 }], [{ a: 2, b: 2 }], [{ a: 5, b: 5 }]];
@@ -300,17 +299,10 @@ console.log('طرنيب');
   ok('غير صاحب المزايدة مينفعش يختار الطرنيب', !!notBidder.error, notBidder.error);
   st = tarneeb.apply(st, { t: 'trump', suit: 'H' }, 1).state;
   ok('الطرنيب اتحدد واللعب بدأ', st.phase === 'play' && st.trump === 'H' && st.turn === 1, st.phase + '/' + st.trump);
-  // اتباع النوع إجباري
-  const leader = st.turn;
-  const ledCard = st.hands[leader][0];
-  st = tarneeb.apply(st, { t: 'play', card: ledCard }, leader).state;
-  const follower = st.turn;
-  const offSuit = st.hands[follower].find((c) => c.s !== ledCard.s);
-  const hasSuit = st.hands[follower].some((c) => c.s === ledCard.s);
-  if (hasSuit && offSuit) {
-    const bad = tarneeb.apply(st, { t: 'play', card: offSuit }, follower);
-    ok('لازم تتبع النوع لو معاك', !!bad.error, bad.error);
-  } else ok('لازم تتبع النوع لو معاك', true);
+  // كارت من النوع المطلوب موجود، عشان اختبار المنع ما يبقاش شكلي.
+  const follow = {...st, turn:2, trick:[{seat:1,card:{r:8,s:'C'}}], hands:st.hands.map((h,i)=>i===2?[{r:9,s:'C'},{r:7,s:'S'}]:h)};
+  const badFollow = tarneeb.apply(follow, {t:'play',card:{r:7,s:'S'}},2);
+  ok('لازم تتبع النوع لو معاك', !!badFollow.error, badFollow.error);
   // حساب الجولة: صاحب مزايدة ٩ وفريقه أخد ٩ لقات
   const fake = Object.assign({}, tarneeb.init(), { phase: 'play', trump: 'S', bidder: 1, contract: 9, tricks: [4, 9], hands: [[{ r: 2, s: 'S' }], [], [{ r: 3, s: 'S' }], []], trick: [{ seat: 0, card: { r: 2, s: 'S' } }, { seat: 1, card: { r: 5, s: 'S' } }, { seat: 2, card: { r: 4, s: 'S' } }], turn: 3, score: [10, 20], seed: 5, round: 1 });
   fake.hands[3] = [{ r: 9, s: 'H' }];

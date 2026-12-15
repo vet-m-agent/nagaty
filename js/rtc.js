@@ -1,13 +1,7 @@
 // WebRTC: قناة بيانات للألعاب + مكالمات صوت/فيديو، والإشارات على Firestore
 import { Sig } from './fb.js';
 
-const ICE = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-  { urls: 'turn:global.relay.metered.ca:80', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' },
-  { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' },
-  { urls: 'turn:global.relay.metered.ca:443', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' },
-  { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: '13e46f7bac7fb7a2c09ab4af', credential: '5eaNwgpSIOgg6NXH' }
-];
+const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 
 export class Rtc {
   constructor(chatId, myUid, h) {
@@ -24,11 +18,22 @@ export class Rtc {
     this.sig.start();
   }
 
+  async _iceServers() {
+    if (typeof this.h.iceForChat !== 'function') return ICE;
+    try {
+      const servers = await this.h.iceForChat(this.chatId);
+      return ICE.concat(Array.isArray(servers) ? servers.slice(0, 4) : []);
+    } catch {
+      if (this.h.onRelayUnavailable) this.h.onRelayUnavailable();
+      return ICE;
+    }
+  }
+
   /* ---------- قناة البيانات ---------- */
   async ensureData() {
     if (this.dc && this.dc.readyState === 'open') return this.dc;
     if (this.dcPc) return null;
-    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const pc = new RTCPeerConnection({ iceServers: await this._iceServers() });
     this.dcPc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.sig.send(null, { pc: 'dc', type: 'ice', candidate: e.candidate.toJSON() }); };
     pc.onconnectionstatechange = () => { if (this.h.onDataState) this.h.onDataState(pc.connectionState); };
@@ -63,7 +68,7 @@ export class Rtc {
     if (m.pc === 'dc') {
       if (m.type === 'offer') {
         if (!this.dcPc) {
-          const pc = new RTCPeerConnection({ iceServers: ICE });
+          const pc = new RTCPeerConnection({ iceServers: await this._iceServers() });
           this.dcPc = pc;
           pc.onicecandidate = (e) => { if (e.candidate) this.sig.send(null, { pc: 'dc', type: 'ice', candidate: e.candidate.toJSON() }); };
           pc.ondatachannel = (ev) => this._wireDc(ev.channel);
@@ -112,7 +117,7 @@ export class Rtc {
 
   /* ---------- المكالمات ---------- */
   async startCall(stream, video) {
-    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const pc = new RTCPeerConnection({ iceServers: await this._iceServers() });
     this.callPc = pc;
     this.callId = 'k' + Date.now().toString(36);
     pc.onicecandidate = (e) => { if (e.candidate) this.sig.send(null, { pc: 'call', type: 'ice', candidate: e.candidate.toJSON() }); };
@@ -125,7 +130,7 @@ export class Rtc {
   }
 
   async answerCall(sdp, stream) {
-    const pc = new RTCPeerConnection({ iceServers: ICE });
+    const pc = new RTCPeerConnection({ iceServers: await this._iceServers() });
     this.callPc = pc;
     pc.onicecandidate = (e) => { if (e.candidate) this.sig.send(null, { pc: 'call', type: 'ice', candidate: e.candidate.toJSON() }); };
     pc.ontrack = (e) => { if (this.h.onRemoteStream) this.h.onRemoteStream(e.streams[0] || new MediaStream([e.track])); };

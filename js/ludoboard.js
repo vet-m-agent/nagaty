@@ -1,6 +1,6 @@
 // بورد اللودو: ١٥×١٥ زي البورد الحقيقي، المسار ٥٢ خانة + ممر البيت
 import { h } from './ui.js';
-import { TRACK, DONE, START } from './ludo.js';
+import { TRACK, DONE, START, legalTokens } from './ludo.js';
 
 const PATH = [];
 const push = (r, c) => PATH.push([r, c]);
@@ -24,8 +24,9 @@ const HOME_PATH = [
   [[1, 7], [2, 7], [3, 7], [4, 7], [5, 7]],
   [[13, 7], [12, 7], [11, 7], [10, 7], [9, 7]]
 ];
-const BASE_BOX = [{ r: 1, c: 1 }, { r: 9, c: 9 }, { r: 1, c: 9 }, { r: 9, c: 1 }];
-const COLORS = ['#F2CE6A', '#CBB2FF', '#F6E7C8', '#E8A0A0'];
+const BASE_BOX = [{ r: 0, c: 0 }, { r: 9, c: 9 }, { r: 0, c: 9 }, { r: 9, c: 0 }];
+const COLORS = ['#F7D777', '#D9A243', '#D6BAFF', '#794BA9'];
+export const LUDO_PIECE_MARK = ['١','٢','٣','٤'];
 
 export function ludoBoard(st, seat, onMove) {
   const raw = st.tokens;
@@ -33,12 +34,12 @@ export function ludoBoard(st, seat, onMove) {
   const NP = st.players || TK.length || 2;
   const grid = h('div', { class: 'ld-grid' });
   const put = (r, c, cls) => {
-    grid.appendChild(h('div', { class: 'ld-c ' + (cls || ''), style: 'grid-area:' + (r + 1) + '/' + (c + 1) }));
+    grid.appendChild(h('div', { class: 'ld-c ' + (cls || ''), style: 'grid-area:' + (r + 1) + '/' + (c + 1) + (cls?.includes(' p') ? ';--pc:' + COLORS[Number(cls.at(-1))] : '') }));
   };
 
   for (let p = 0; p < 4; p++) {
     const b = BASE_BOX[p];
-    const active = p < st.players;
+    const active = p < NP;
     grid.appendChild(h('div', { class: 'ld-base' + (active ? ' on' : ''), style: 'grid-area:' + (b.r + 1) + '/' + (b.c + 1) + '/span 6/span 6;--pc:' + COLORS[p] },
       h('div', { class: 'ld-yard' }, h('i'), h('i'), h('i'), h('i'))));
   }
@@ -55,16 +56,16 @@ export function ludoBoard(st, seat, onMove) {
       let r, c;
       if (pos === -1) {
         const b = BASE_BOX[p];
-        r = b.r + 1 + (ti % 2) * 2;
-        c = b.c + 1 + Math.floor(ti / 2) * 2;
+        r = b.r + 1 + (ti % 2) * 3;
+        c = b.c + 1 + Math.floor(ti / 2) * 3;
       } else if (pos === DONE) { r = 7; c = 7; }
       else if (pos < TRACK) { [r, c] = PATH[(START[p] + pos) % TRACK]; }
       else { [r, c] = HOME_PATH[p][pos - TRACK] || HOME_PATH[p][4]; }
       const el = h('div', {
         class: 'ld-tok p' + p + (p === seat ? ' mine' : '') + (pos === DONE ? ' done' : ''),
-        style: 'grid-area:' + (r + 1) + '/' + (c + 1) + ';--pc:' + COLORS[p], title: 'قطعة ' + (ti + 1)
-      }, h('i'));
-      if (p === seat && st.awaiting && st.turn === seat) {
+        style: 'grid-area:' + (r + 1) + '/' + (c + 1) + ';--pc:' + COLORS[p], title: 'لاعب ' + LUDO_PIECE_MARK[p] + ' · قطعة ' + (ti + 1)
+      }, h('i', { text:LUDO_PIECE_MARK[p], 'aria-hidden':'true' }));
+      if (p === seat && st.awaiting && st.turn === seat && legalTokens(st, seat).includes(ti)) {
         el.classList.add('pick');
         el.addEventListener('click', () => onMove(ti));
       }
