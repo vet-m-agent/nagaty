@@ -1005,6 +1005,10 @@ function gameRoomSheet(gameId) {
   const maxP = gObj.maxPlayers || 2;
   if (gObj.fixedPlayers) {
     box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة (' + gObj.fixedPlayers + ' لاعبين)', onclick: mk(gObj.fixedPlayers) }));
+  } else if (gameId === 'jasees') {
+    box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة ٣ لاعبين', onclick: mk(3) }));
+    box.appendChild(h('button', { class: 'btn line wide', text: 'اعمل غرفة ٤ لاعبين', onclick: mk(4) }));
+    box.appendChild(h('button', { class: 'btn line wide', text: 'اعمل غرفة ٦ لاعبين', onclick: mk(6) }));
   } else if (maxP > 2) {
     box.appendChild(h('button', { class: 'btn wide', text: 'اعمل غرفة ١ ضد ١', onclick: mk(2) }));
     box.appendChild(h('button', { class: 'btn line wide', text: (gameId === 'dominoes' || gameId === 'ludo') ? 'اعمل غرفة ٢ ضد ٢ (٤ لاعبين)' : 'اعمل غرفة ٤ لاعبين', onclick: mk(4) }));
