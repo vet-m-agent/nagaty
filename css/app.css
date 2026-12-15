@@ -1082,3 +1082,5 @@ body.has-content .brandwm{display:none}
 .roomview .ch-pc.b{color:#160829;text-shadow:0 1px 0 rgba(255,214,120,.85), 1px 0 0 rgba(255,214,120,.85), -1px 0 0 rgba(255,214,120,.85), 0 -1px 0 rgba(255,214,120,.85), 0 2px 5px rgba(0,0,0,.6)}
 /* زرار الدردشة والمكالمة: نسخة واحدة بس (في الشريط العلوي) */
 .roomview .rg-acts .rg-btn:not(.gold){display:none}
+.roomview .ld-tok{position:relative;z-index:6;display:grid;place-items:center}
+.roomview .ld-tok i{width:min(6vw,26px);height:min(6vw,26px)}
