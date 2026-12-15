@@ -2,6 +2,7 @@
 import { h } from './ui.js';
 import { jaseesBoard } from './jaseesboard.js';
 import { estmishBoard } from './estmishboard.js';
+import { categoriesBoard } from './categoriesboard.js';
 export function mountPrivateTable({endpoint, headers, area, onError=()=>{}, pollInterval=1400, waitForChanges=false}) {
   let view=null, timeout=null, stopped=false, acting=false, polling=false;
   const signal=new AbortController();
@@ -13,7 +14,8 @@ export function mountPrivateTable({endpoint, headers, area, onError=()=>{}, poll
     if(!changed)return;
     const p=latest.publicState;
     const state={...p,serverNow:latest.serverNow};
-    if(latest.gameId==='jasees') area.replaceChildren(jaseesBoard(state,latest.seat,latest.names,act,latest.own));
+    if(latest.gameId==='categories') area.replaceChildren(categoriesBoard(state,latest.own,latest.names,act));
+    else if(latest.gameId==='jasees') area.replaceChildren(jaseesBoard(state,latest.seat,latest.names,act,latest.own));
     else if(latest.gameId==='estmish') {
       const hands = Array(state.n).fill(null);
       hands[latest.seat]=latest.own.hand;

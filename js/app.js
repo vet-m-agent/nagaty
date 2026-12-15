@@ -18,7 +18,7 @@ import { PRIVATE_ROOM_ORIGIN, PRIVATE_ROOM_VOICE } from './private-room-config.j
 import { privateRoomApi, showPrivateLobby } from './private-lobby-view.js';
 
 const app = document.getElementById('app');
-const privateGames = PRIVATE_ROOM_ORIGIN ? [{id:'jasees',title:'الجاسوس'},{id:'estmish',title:'استميش'}] : [];
+const privateGames = PRIVATE_ROOM_ORIGIN ? [{id:'jasees',title:'الجاسوس'},{id:'estmish',title:'استيميشن'},{id:'categories',title:'أتوبيس كومبليت'}] : [];
 const secureApi = PRIVATE_ROOM_ORIGIN ? privateRoomApi(PRIVATE_ROOM_ORIGIN, async () => {
   if (!FB.auth.currentUser) throw Error('SIGN_IN_REQUIRED');
   return FB.auth.currentUser.getIdToken();
@@ -1003,11 +1003,11 @@ function privateGameSheet(gameId) {
   const input = h('input', { type:'text', autocapitalize:'characters', autocomplete:'off', maxlength:8, placeholder:'كود الغرفة' });
   const info = h('p', { class:'note' });
   let working = false;
-  async function begin(create) {
+  async function begin(create, length) {
     if (working || !secureApi) return;
     working = true; info.textContent = '';
     try {
-      const lobby = create ? await secureApi.create(gameId, me.name) : await secureApi.join(input.value, me.name);
+      const lobby = create ? await secureApi.create(gameId, me.name, length) : await secureApi.join(input.value, me.name);
       s.remove(); closeRoom();
       roomEl = showPrivateLobby({ api:secureApi, lobby, onExit:()=>{closeRoom();renderShell();},
         audioEnabled:PRIVATE_ROOM_VOICE, onError:()=>toast('في مشكلة في اتصال الغرفة') });
@@ -1015,8 +1015,14 @@ function privateGameSheet(gameId) {
     } catch { info.textContent = 'مش قادر أفتح الغرفة. اتأكد من الكود أو جرّب تاني.'; }
     finally { working = false; }
   }
-  box.append(h('button', {class:'btn wide',text:'اعمل غرفة',onclick:()=>begin(true)}),
-    h('div', {class:'field'},input),h('button',{class:'btn line wide',text:'انضم بكود',onclick:()=>begin(false)}),info);
+  if (gameId === 'categories') {
+    box.append(h('div', {class:'note',text:'عدد الأسئلة'}));
+    for (const n of [10, 15, 20]) box.appendChild(h('button', {class:'btn line wide', text:n + ' أسئلة', onclick:()=>begin(true, n)}));
+    box.append(h('div', {class:'field'},input),h('button',{class:'btn line wide',text:'انضم بكود',onclick:()=>begin(false)}),info);
+  } else {
+    box.append(h('button', {class:'btn wide',text:'اعمل غرفة',onclick:()=>begin(true)}),
+      h('div', {class:'field'},input),h('button',{class:'btn line wide',text:'انضم بكود',onclick:()=>begin(false)}),info);
+  }
   app.appendChild(s);
 }
 

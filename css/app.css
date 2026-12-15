@@ -1186,3 +1186,35 @@ body.has-content .brandwm{display:none}
 /* Numbers keep their own direction inside the RTL table so a negative
    score never renders as 92- or 64+ reversed. */
 .es-tk[dir], .es-sc[dir], .es-score span[dir] { unicode-bidi: isolate; }
+
+/* أتوبيس: the rebuilt board keeps its own layout, so the shipped screen is untouched. */
+.abv2{display:grid;gap:10px;min-width:0}
+.abv2 .ab-head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:0}
+.abv2 .ab-submit{min-height:40px;padding:8px 14px;font-size:14px;justify-self:start}
+.abv2 .ab-round{justify-self:center;font-size:13px;color:#e8d9b8}
+.abv2 .ab-clock{justify-self:end;font-size:17px;padding:6px 10px}
+.abv2 .ab-question{display:grid;gap:6px;position:static}
+.abv2 .ab-prompt{position:static;display:block;font-size:19px;margin:0;text-align:start}
+.abv2 .ab-inp{width:100%;box-sizing:border-box}
+.abv2 .ab-step{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+.abv2 .ab-progress{min-width:72px;text-align:center;white-space:nowrap;font-size:15px}
+
+/* أتوبيس بالنقاط */
+.cb-wrap{display:grid;gap:10px;min-width:0;padding:8px 3px}
+.cb-badge{font-size:12px;color:#e8d9b8}
+.cb-label{font-size:12px;color:#c9b8e0}
+.cb-points{display:flex;flex-wrap:wrap;gap:6px}
+.cb-num{min-width:42px;min-height:42px;border-radius:12px;border:1px solid #a68153;background:#24113d;color:#ffe9a8;font:700 15px system-ui}
+.cb-num.on{background:#f7d062;color:#231134;border-color:#f7d062}
+.cb-num.off{opacity:.35}
+.cb-review{display:grid;gap:8px}
+.cb-row{display:grid;grid-template-columns:auto 1fr auto auto auto auto;gap:8px;align-items:center;background:rgba(255,255,255,.04);border-radius:12px;padding:8px 10px}
+.cb-row.need{border:1px solid #f7d062}
+.cb-who{font-weight:700;font-size:14px;color:#ffe9a8}
+.cb-ans{font-size:15px;color:#fef8e6}
+.cb-num-pts{font-size:13px;color:#c9b8e0}
+.cb-verdict{font-size:12px;color:#e8d9b8}
+.cb-table{display:grid;gap:6px}
+.cb-tr{display:grid;grid-template-columns:1fr auto auto;gap:10px;font-size:15px;color:#fef8e6;background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px}
+.cb-th{font-size:12px;color:#c9b8e0;background:transparent}
+.cb-winners{text-align:center;font-weight:800;color:#f7d062}

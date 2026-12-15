@@ -15,7 +15,7 @@ export function privateRoomApi(origin, getToken){
   if(!res.ok)throw Error(out.error||'ROOM_UNAVAILABLE');return out;
  };
  return {origin:base.origin,headers, request,
-  create:(gameId,name)=>request('/private-lobby',{gameId,name}),
+  create:(gameId,name,length)=>request('/private-lobby',{gameId,name,...(length?{length}:{})}),
   join:(code,name)=>{const clean=String(code).trim().toUpperCase();if(!allowedCode.test(clean))throw Error('BAD_CODE');return request('/private-lobby/'+clean+'/join',{name});}};
 }
 export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabled=false, getIce}) {

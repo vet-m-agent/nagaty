@@ -68,7 +68,7 @@ export function buildEdgeRoomWorker({authenticate, openStore, issueToken = null,
     try {
       if (path === '/private-lobby' && req.method === 'POST') {
         const input = await readJson(req);
-        const made = newRoom({gameId: input?.gameId, name: input?.name, uid, now: now()});
+        const made = newRoom({gameId: input?.gameId, name: input?.name, uid, now: now(), length: input?.length});
         if (made.error) return withCors(error(made.error, made.status));
         for (let attempt = 0; attempt < 4; attempt++) {
           const code = randomRoomCode();
