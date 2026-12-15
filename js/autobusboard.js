@@ -2,6 +2,11 @@ import { h } from './ui.js';
 
 import { ROUND_MS, ROUNDS } from './autobus.js';
 
+// Typed answers must survive a redraw: the room view re-renders on every state
+// push, and a poll landing mid-typing used to wipe what the player had written.
+const drafts = new Map();
+const DRAFT_LIMIT = 24;
+
 export function autobusBoard(st, seat, names, act) {
   const wrap = h('div', { class: 'ab-wrap' });
   const header = h('div', { class: 'ab-head' },
@@ -10,7 +15,11 @@ export function autobusBoard(st, seat, names, act) {
 
   if (st.phase === 'play') {
     const locked = st.locked[seat];
+    const draftKey = st.round + ':' + seat + ':' + (st.letter || '');
     const vals = st.cats.map((_, i) => st.answers[seat]?.[i] || '');
+    const saved = drafts.get(draftKey);
+    if (saved) for (let i = 0; i < vals.length; i++) if (!vals[i] && saved[i]) vals[i] = saved[i];
+    if (locked) drafts.delete(draftKey);
     let current = 0;
     let pending = false;
     let state = st;
@@ -43,7 +52,12 @@ export function autobusBoard(st, seat, names, act) {
       updateNav();
       if (focus) { input.focus({preventScroll:true}); input.setSelectionRange(input.value.length, input.value.length); }
     }
-    input.addEventListener('input', () => { vals[current] = input.value; updateNav(); });
+    input.addEventListener('input', () => {
+      vals[current] = input.value;
+      drafts.set(draftKey, vals.slice());
+      if (drafts.size > DRAFT_LIMIT) drafts.delete(drafts.keys().next().value);
+      updateNav();
+    });
     input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.isComposing) return;
       e.preventDefault();

@@ -2,6 +2,7 @@
 // the Edge Function next. Pure functions over a plain room record so the two
 // hosts cannot drift apart.
 import { startPrivateTable, privateGames } from './private-table.mjs';
+import { LENGTHS } from './categories-match.mjs';
 
 export const roomName = name => typeof name === 'string' ? name.trim().slice(0, 36) : '';
 export const roomCount = gameId => gameId === 'jasees' ? 6 : 4;
@@ -14,9 +15,11 @@ export const lobbyProjection = (data, uid, code) => ({
   ready: !!data.room
 });
 
-export function newRoom({gameId, name, uid, now}) {
+export function newRoom({gameId, name, uid, now, length}) {
   if (!privateGames.has(gameId) || !roomName(name)) return {error: 'INVALID_ROOM', status: 400};
-  return {status: 201, record: {gameId, players: [{uid, name: roomName(name)}], room: null, createdAt: now, lastActive: now}};
+  if (gameId === 'categories' && !LENGTHS.includes(length)) return {error: 'INVALID_LENGTH', status: 400};
+  return {status: 201, record: {gameId, players: [{uid, name: roomName(name)}], room: null, createdAt: now, lastActive: now,
+    ...(gameId === 'categories' ? {length} : {})}};
 }
 
 export function joinRoom({table, name, uid, code, now}) {
@@ -26,7 +29,7 @@ export function joinRoom({table, name, uid, code, now}) {
   if (table.players.some(p => p.uid === uid)) return {status: 200, record: table};
   if (table.room || table.players.length >= roomCount(table.gameId)) return {error: 'ROOM_UNAVAILABLE', status: 409};
   table.players.push({uid, name: roomName(name)});
-  if (table.players.length === roomCount(table.gameId)) table.room = startPrivateTable(table.gameId, table.players);
+  if (table.players.length === roomCount(table.gameId)) table.room = startPrivateTable(table.gameId, table.players, now, {length: table.length});
   return {status: 200, record: table};
 }
 

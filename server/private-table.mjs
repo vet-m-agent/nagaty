@@ -3,8 +3,11 @@
 import { WORDS, DISCUSS_MS, JROUNDS } from '../js/jasees.js';
 import spyRules from '../js/jasees.js';
 import estmish from '../js/estmish.js';
+import { startCategories, categoriesAction, resolveCategories, nextCategories, categoriesReview, LENGTHS } from './categories-match.mjs';
+import { knownFlags } from './categories-words.mjs';
+import { makePrompts } from './categories-prompts.mjs';
 
-export const privateGames = new Set(['jasees', 'estmish']);
+export const privateGames = new Set(['jasees', 'estmish', 'categories']);
 function seatOf(room, uid) {
   const seat = typeof uid === 'string' && uid ? room.seats.indexOf(uid) : -1;
   if (seat < 0) throw new Error('NOT_A_PLAYER');
@@ -28,13 +31,31 @@ function spyRound(n, round, scores, now) {
     votes: Array(n).fill(null), phase: 'discuss', roundStart: now, lastRound: null, result: null };
 }
 
-export function startPrivateTable(gameId, players, now = Date.now()) {
+export function startPrivateTable(gameId, players, now = Date.now(), opts = {}) {
   if (!privateGames.has(gameId) || !Array.isArray(players)) throw new Error('INVALID_GAME');
   const seats = players.map(p => p.uid);
   if (new Set(seats).size !== seats.length || seats.some(x => typeof x !== 'string' || !x)) throw new Error('INVALID_PLAYERS');
   if (seats.length !== (gameId === 'jasees' ? 6 : 4)) throw new Error('INCOMPLETE_TABLE');
-  const state = gameId === 'jasees' ? spyRound(6, 1, { spy: 0, crew: 0 }, now) : freshEstimationDeck(estmish.init({ dealer: secureNumber(4) }));
+  let state;
+  if (gameId === 'jasees') state = spyRound(6, 1, { spy: 0, crew: 0 }, now);
+  else if (gameId === 'categories') {
+    const length = LENGTHS.includes(opts.length) ? opts.length : LENGTHS[0];
+    state = startCategories({ players: seats.length, length, prompts: makePrompts(length), host: 0 });
+  } else state = freshEstimationDeck(estmish.init({ dealer: secureNumber(4) }));
   return { gameId, seats, names: players.map(p => String(p.name || '').slice(0,36)), state, version:0 };
+}
+
+function categoriesReviewAvailable(s, seat) {
+  const publicState = { n:s.n, question:s.question, length:s.length, phase:s.phase, prompt:s.prompts[s.question-1],
+    scores:s.scores, last:s.last, result:s.result, submitted:s.entries.map(Boolean), host:s.host };
+  const own = { points:s.picks[seat], used:s.used[seat], answer:s.entries[seat]?.answer ?? null, isHost:seat === s.host };
+  if (s.phase === 'review') {
+    const known = knownFlags(s.prompts[s.question-1].category, s.entries.map(e => e?.answer ?? ''));
+    publicState.review = categoriesReview(s, known).map(r => ({ seat:r.seat, answer:r.answer, points:r.points,
+      duplicate:r.duplicate, starts:r.starts, known:r.known, needsHost:r.needsHost }));
+    publicState.known = known;
+  }
+  return { public: publicState, own };
 }
 
 export function privateTableResponse(room, verifiedUid) {
@@ -47,6 +68,10 @@ export function privateTableResponse(room, verifiedUid) {
     const own = { spy:s.spy === seat };
     if (!own.spy) own.word = s.word;
     return structuredClone({ ...common, publicState, own });
+  }
+  if (room.gameId === 'categories') {
+    const v = categoriesReviewAvailable(s, seat);
+    return structuredClone({ ...common, publicState:v.public, own:v.own });
   }
   const { n, round, dealer, trump, phase, redeals, dash, passed, call, superCall, estimates,
     estTurn, tricks, trick, leader, turn, scores, mult, last, result, delta } = s;
@@ -77,12 +102,23 @@ function spyAction(s, t, seat, now) {
   }
 }
 
+function categoriesAct(s, input, seat) {
+  if (input.t === 'resolve') {
+    const prompt = s.prompts[s.question-1];
+    const known = knownFlags(prompt.category, s.entries.map(e => e?.answer ?? ''));
+    return resolveCategories(s, input.judgments, { known, judge: seat });
+  }
+  if (input.t === 'next') return nextCategories(s);
+  return categoriesAction(s, seat, input);
+}
+
 export function privateTableAct(room, verifiedUid, expectedVersion, input, now = Date.now()) {
   const seat = seatOf(room, verifiedUid);
   if (expectedVersion !== room.version) throw new Error('OUTDATED_ACTION');
   if (input == null || typeof input !== 'object' || typeof input.t !== 'string') throw new Error('INVALID_ACTION');
   let next;
-  if (room.gameId === 'jasees') next = spyAction(room.state, input, seat, now);
+  if (room.gameId === 'categories') next = categoriesAct(room.state, input, seat);
+  else if (room.gameId === 'jasees') next = spyAction(room.state, input, seat, now);
   else {
     if (input.t === 'rematch' && room.state.result) next = freshEstimationDeck(estmish.init({ dealer:secureNumber(4) }));
     else {
