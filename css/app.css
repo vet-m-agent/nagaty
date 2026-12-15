@@ -1018,3 +1018,14 @@ body.has-content .brandwm{display:none}
 /* الأزرار العائمة اتشالت: الدردشة والمكالمة في الشريط العلوي */
 .roomview:has(.dm-table) .rg-acts{display:none !important}
 .roomview:has(.dm-table) .rg-leave{margin-top:6px}
+/* شطرنج: بورد بنفسجي/ذهبي وقطع بهويتنا */
+.roomview .ch-board{border:3px solid rgba(240,199,94,.75);border-radius:14px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.5), inset 0 0 24px rgba(0,0,0,.35);background:#1E0C3A;padding:0}
+.roomview .ch-sq.light{background:linear-gradient(160deg,#F4DFA8,#E4C87E)}
+.roomview .ch-sq.dark{background:linear-gradient(160deg,#4A2382,#2C1150)}
+.roomview .ch-sq.last{box-shadow:inset 0 0 0 3px #F2CE6A}
+.roomview .ch-sq.sel{box-shadow:inset 0 0 0 3px #63D68A}
+.roomview .ch-sq{position:relative;font-size:30px}
+.roomview .ch-pc.w{color:#FFF6E0;text-shadow:0 2px 3px rgba(0,0,0,.55), 0 0 10px rgba(242,206,106,.35)}
+.roomview .ch-pc.b{color:#1B0A33;text-shadow:0 1px 2px rgba(255,255,255,.35), 0 0 10px rgba(0,0,0,.6)}
+.roomview .sn-info{background:rgba(20,8,42,.55);border:1px solid rgba(240,199,94,.28);border-radius:10px;padding:3px 10px;display:inline-block;margin:3px auto;font-size:11px}
+.roomview .rg-area{text-align:center}
