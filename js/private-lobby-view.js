@@ -6,15 +6,17 @@ const gameTitle={jasees:'الجاسوس',estmish:'استميش'};
 export function privateRoomApi(origin, getToken){
  const base=new URL(origin);
  if(base.protocol!=='https:'||base.username||base.password)throw Error('INVALID_ROOM_ORIGIN');
+ // المسار جزء من العنوان: الدالة بتتنده على /functions/v1/room، والـorigin لوحده بيرمي المسار
+ const root=base.origin+base.pathname.replace(/\/+$/,'');
  const headers=async()=>({Authorization:'Bearer '+await getToken()});
  const request=async(path,data,signal)=>{
   const hd=new Headers(await headers());
   if(data)hd.set('Content-Type','application/json');
-  const res=await fetch(base.origin+path,{headers:hd,method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,redirect:'error',cache:'no-store',signal});
+  const res=await fetch(root+path,{headers:hd,method:data?'POST':'GET',body:data?JSON.stringify(data):undefined,redirect:'error',cache:'no-store',signal});
   const out=await res.json();
   if(!res.ok)throw Error(out.error||'ROOM_UNAVAILABLE');return out;
  };
- return {origin:base.origin,headers, request,
+ return {origin:root,headers, request,
   create:(gameId,name,length)=>request('/private-lobby',{gameId,name,...(length?{length}:{})}),
   join:(code,name)=>{const clean=String(code).trim().toUpperCase();if(!allowedCode.test(clean))throw Error('BAD_CODE');return request('/private-lobby/'+clean+'/join',{name});}};
 }
