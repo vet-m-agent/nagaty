@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {buildRoomWorker,PrivateRoomObject} from './room-worker.mjs';
 const allowed='https://local.test';
-function fixture(){
+function fixture(extraEnv={}){
  const map=new Map();
  const namespace={idFromName:id=>id,get:id=>{
   if(map.has(id))return map.get(id);
@@ -10,7 +10,7 @@ function fixture(){
   const store={get:async k=>structuredClone(kv.get(k)),put:async(k,v)=>kv.set(k,structuredClone(v)),transaction(cb){const r=queue.then(()=>cb(store));queue=r.catch(()=>{});return r;}};
   const stub=new PrivateRoomObject({storage:store});map.set(id,stub);return stub;
  }};
- const env={APP_ORIGINS:allowed,PRIVATE_ROOMS:namespace};
+ const env={APP_ORIGINS:allowed,PRIVATE_ROOMS:namespace,...extraEnv};
  const wk=buildRoomWorker({authenticate:async req=>req.headers.get('Authorization')?.match(/^Bearer test-(\d)$/)?.[1],randomCode:()=> 'ABC22222'});
  const request=(actor,path,body,origin=allowed)=>wk.fetch(new Request(allowed+path,{method:body?'POST':'GET',headers:{Origin:origin,...(actor!==null?{Authorization:'Bearer test-'+actor}:{}),...(body?{'Content-Type':'application/json'}:{}),'X-Internal-Verified-Uid':'0'},body:body?JSON.stringify(body):undefined}),env);
  return request;
@@ -59,4 +59,13 @@ test('private chat is room scoped and derives author seat from verified identity
  assert.equal(messages[0].name,'اختبار');
  assert.equal(messages[0].text,'رسالة اختبار');
  assert.equal((await req(2,chat)).status,404);
+});
+
+
+test('optional staging gate denies a correctly signed-in account unless it is an enrolled synthetic tester',async()=>{
+ const request=fixture({REQUIRE_PILOT_ALLOWLIST:'1',PILOT_UIDS:'1,2'});
+ assert.equal((await request(0,'/private-lobby',{gameId:'jasees',name:'Not enrolled'})).status,403);
+ assert.equal((await request(1,'/private-lobby',{gameId:'jasees',name:'Test player'})).status,201);
+ const closed=fixture({REQUIRE_PILOT_ALLOWLIST:'1',PILOT_UIDS:''});
+ assert.equal((await closed(1,'/private-lobby',{gameId:'jasees',name:'Test player'})).status,403);
 });

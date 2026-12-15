@@ -129,6 +129,10 @@ export function buildRoomWorker({authenticate,randomCode=code}){
    let uid;
    try{uid=await authenticate(req);}catch{}
    if(!uid)return cors(error('SIGN_IN_REQUIRED',401),origin);
+   if(env.REQUIRE_PILOT_ALLOWLIST==='1'){
+    const pilotUsers=new Set(String(env.PILOT_UIDS||'').split(',').map(x=>x.trim()).filter(Boolean));
+    if(!pilotUsers.has(uid))return cors(error('PILOT_NOT_AVAILABLE',403),origin);
+   }
    const path=new URL(req.url).pathname;
    const forward=(id,sub,body)=>env.PRIVATE_ROOMS.get(env.PRIVATE_ROOMS.idFromName(id)).fetch(new Request('https://private.internal'+sub,{method:req.method,headers:{'X-Internal-Verified-Uid':uid,'X-Internal-Room':id,...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)}));
    const route=async()=>{

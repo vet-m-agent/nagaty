@@ -6,6 +6,8 @@ workers_dev = false
 preview_urls = false
 [vars]
 FIREBASE_PROJECT = "demo-hamlagaa"
+REQUIRE_PILOT_ALLOWLIST = "1"
+PILOT_UIDS = ""
 APP_ORIGINS = "https://hamlagaa.web.app,https://nagaty.local"
 [[durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
