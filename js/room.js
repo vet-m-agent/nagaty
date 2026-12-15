@@ -267,6 +267,15 @@ export function roomView(deps) {
 
   function paint() {
     if (!room) return;
+    if (DISABLED_GAMES[room.gameId]) {
+      titleEl.textContent = GAME_NAMES[room.gameId] || 'لعبة';
+      chipEl.textContent = '#' + room.code;
+      pill.replaceChildren(h('span', { class: 'sp', text: '✦' }), h('span', { text: 'متوقفة مؤقتًا' }), h('span', { class: 'sp', text: '✦' }));
+      area.replaceChildren(h('div', { class: 'sn-info', text: DISABLED_GAMES[room.gameId] }));
+      note.textContent = '';
+      acts.replaceChildren();
+      return;
+    }
     const seat = mySeat();
     const seats = room.seats || [];
     curOpp = seats.find((u, i) => i !== seat) || null;
