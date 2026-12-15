@@ -28,7 +28,7 @@ export default {
   title: 'الجاسوس',
   players: PLAYERS,
   maxPlayers: PLAYERS,
-  fixedPlayers: PLAYERS,
+  minPlayers: 3,
   ROUNDS, WORDS,
 
   init(opts) {

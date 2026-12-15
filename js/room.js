@@ -40,7 +40,8 @@ const unpack = (s) => {
 
 // لودو كمان فيه مصفوفة جوه مصفوفة (قطع كل لاعب) — نفس الحل
 const packL = (s) => Object.assign({}, s, { tokens: (s.tokens || []).reduce((o, t, i) => { o[i] = t; return o; }, {}) });
-const maxSeatsOf = (gid) => (RULES[gid] && RULES[gid].fixedPlayers) || 2;
+const maxSeatsOf = (gid) => (RULES[gid] && (RULES[gid].fixedPlayers || RULES[gid].maxPlayers)) || 2;
+const minSeatsOf = (gid) => (RULES[gid] && RULES[gid].minPlayers) || maxSeatsOf(gid);
 const unpackL = (s) => Object.assign({}, s, { tokens: Array.from({ length: s.players || 2 }, (_, i) => (s.tokens && s.tokens[i]) || []) });
 const packAB = (s) => Object.assign({}, s, { answers: (s.answers || []).reduce((o, row, i) => { o[i] = row; return o; }, {}) });
 const unpackAB = (s) => {
@@ -98,6 +99,26 @@ export async function joinRoom(code, uid, name) {
 
 export function watchRoom(code, cb) {
   return onSnapshot(ROOM(code), (d) => { cb(d.exists() ? Object.assign({ id: d.id }, d.data()) : null); }, () => {});
+}
+
+export async function startGame(code, uid) {
+  let ok = false, err = '';
+  await runTransaction(db, async (tx) => {
+    const ref = ROOM(code);
+    const d = await tx.get(ref);
+    if (!d.exists()) { err = 'الغرفة مش موجودة'; return; }
+    const v = d.data();
+    const seats = v.seats || [];
+    if (v.state) { err = 'اللعبة بدأت بالفعل'; return; }
+    if (v.host !== uid && seats[0] !== uid) { err = 'صاحب الغرفة بس اللي يبدأ'; return; }
+    const min = minSeatsOf(v.gameId);
+    if (seats.length < min) { err = 'محتاج ' + min + ' لاعبين على الأقل'; return; }
+    const rules = RULES[v.gameId] || dominoes;
+    const st = rules.init({ players: seats.length });
+    tx.update(ref, { state: packState(v.gameId, st), maxSeats: seats.length, version: (v.version || 0) + 1, updatedAt: Date.now() });
+    ok = true;
+  }).catch((e) => { err = e.message; });
+  return ok ? { ok: true } : { err: err || 'مش عارف أبدأ' };
 }
 
 async function dealIfReady(code, uid) {
@@ -265,10 +286,16 @@ export function roomView(deps) {
     }
 
     if (!room.state) {
-      pill.textContent = seats.length >= (room.maxSeats || maxSeatsOf(room.gameId)) ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' للي معاك';
+      const full = seats.length >= (room.maxSeats || maxSeatsOf(room.gameId));
+      pill.textContent = full ? 'بنجهّز اللعبة…' : 'ابعت الكود ' + room.code + ' للي معاك';
       area.replaceChildren();
       note.textContent = '';
       acts.replaceChildren();
+      const min = minSeatsOf(room.gameId);
+      if (!full && seats.length >= min && (room.host === uid || seats[0] === uid)) {
+        acts.appendChild(h('button', { class: 'rg-btn gold', onclick: () => startGame(room.code, uid).then((r) => { if (r.err) note.textContent = r.err; }) },
+          h('span', { class: 'ci', html: ICON.play }), h('span', { text: 'ابدأ اللعب (' + seats.length + ' لاعبين)' })));
+      }
       return;
     }
     const rules = rulesOf();
