@@ -1,0 +1,20 @@
+// Disposable preview only. Not for production, not to be claimed, no routes,
+// no custom domains, no secrets committed. Deploy requires explicit approval.
+{
+  "name": "hamlagaa-qa-preview",
+  "main": "temporary-pilot.mjs",
+  "compatibility_date": "2026-07-30",
+  "workers_dev": true,
+  "routes": [],
+  "vars": {
+    "REQUIRE_PILOT_ALLOWLIST": "1",
+    "PILOT_UIDS": "",
+    "PILOT_AUDIENCE": "",
+    "PILOT_PUBLIC_JWK": "",
+    "PILOT_EXPIRES_AT": ""
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "PRIVATE_ROOMS", "class_name": "PrivateRoomObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PrivateRoomObject"] }]
+}

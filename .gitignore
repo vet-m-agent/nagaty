@@ -1,1 +1,6 @@
 public/
+
+# local emulator and deploy scratch
+.wrangler/
+fbemu.json
+firestore-debug.log

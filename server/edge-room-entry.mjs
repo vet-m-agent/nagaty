@@ -23,7 +23,7 @@ async function readJson(req, max = 2048) {
   return JSON.parse(text);
 }
 
-export function buildEdgeRoomWorker({authenticate, openStore, ttlMs = 6 * 60 * 60 * 1000, allowlist = null, origins = [], randomRoomCode = randomCode, now = () => Date.now()}) {
+export function buildEdgeRoomWorker({authenticate, openStore, issueToken = null, expire = null, ttlMs = 6 * 60 * 60 * 1000, allowlist = null, origins = [], randomRoomCode = randomCode, now = () => Date.now()}) {
   if (typeof authenticate !== 'function' || typeof openStore !== 'function') throw new Error('EDGE_ROOM_ADAPTER_REQUIRED');
   const allowed = new Set(origins.map(o => String(o).trim()).filter(Boolean));
   const pilot = allowlist ? new Set(allowlist) : null;
@@ -31,14 +31,31 @@ export function buildEdgeRoomWorker({authenticate, openStore, ttlMs = 6 * 60 * 6
 
   return {async fetch(req) {
     const origin = req.headers.get('Origin');
+    // Hosts mount the function under their own prefix, so anchor on the route
+    // names instead of assuming where the function starts.
+    const raw = new URL(req.url).pathname;
+    const routeMatch = raw.match(/\/(private-lobby|private-table|private-chat|pilot-session|pilot\.js|pilot\.css)(\/[A-Za-z0-9\/?=&._-]*)?$/);
+    const path = routeMatch ? '/' + routeMatch[1] + (routeMatch[2] || '') : '/';
     if (origin && !allowed.has(origin)) return new Response(JSON.stringify({error: 'ORIGIN_NOT_ALLOWED'}), {status: 403, headers: HEADERS});
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: {...cors(origin), 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Max-Age': '600'}});
     // The pilot page is served by this same function: no hosting deploy, no sign-in.
     if (req.method === 'GET') {
-      const staticPath = new URL(req.url).pathname;
+      const staticPath = path;
       if (staticPath === '/' || staticPath === '/index.html') return new Response(PILOT_HTML, {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}});
       if (staticPath === '/pilot.js') return new Response(PILOT_JS, {status: 200, headers: {'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store'}});
       if (staticPath === '/pilot.css') return new Response(PILOT_CSS, {status: 200, headers: {'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-store'}});
+    }
+    // A shared link has to work with nothing handed out per person: each
+    // visitor asks the function for its own pilot identity, and the page keeps
+    // it in localStorage so a reload lands back in the same seat.
+    if (req.method === 'GET' && path === '/pilot-session') {
+      if (typeof issueToken !== 'function') return new Response(JSON.stringify({error: 'PILOT_SESSION_UNAVAILABLE'}), {status: 503, headers: {...HEADERS, ...cors(origin)}});
+      try {
+        const made = await issueToken();
+        return new Response(JSON.stringify(made), {status: 200, headers: {...HEADERS, ...cors(origin)}});
+      } catch {
+        return new Response(JSON.stringify({error: 'PILOT_SESSION_FAILED'}), {status: 500, headers: {...HEADERS, ...cors(origin)}});
+      }
     }
     let uid = null;
     try { uid = await authenticate(req); } catch { uid = null; }
@@ -46,7 +63,6 @@ export function buildEdgeRoomWorker({authenticate, openStore, ttlMs = 6 * 60 * 6
     if (pilot && !pilot.has(uid)) return new Response(JSON.stringify({error: 'PILOT_NOT_AVAILABLE'}), {status: 403, headers: {...HEADERS, ...cors(origin)}});
 
     const url = new URL(req.url);
-    const path = url.pathname;
     const withCors = res => { const out = new Response(res.body, res); for (const [k, v] of Object.entries(cors(origin))) out.headers.set(k, v); return out; };
 
     try {
@@ -67,7 +83,7 @@ export function buildEdgeRoomWorker({authenticate, openStore, ttlMs = 6 * 60 * 6
       if (!m) return withCors(error('NOT_FOUND', 404));
       const [, kind, code, joining] = m;
       const store = openStore(code);
-      const stale = await expireRoomIfStale({sql: store.sql, code, ttlMs, now});
+      const stale = expire ? await expire({store, code}) : await expireRoomIfStale({sql: store.sql, code, ttlMs, now});
       if (stale === 'expired') return withCors(error('ROOM_EXPIRED', 404));
 
       if (kind === 'private-lobby') {
@@ -120,7 +136,7 @@ export function buildEdgeRoomWorker({authenticate, openStore, ttlMs = 6 * 60 * 6
       });
       return withCors(await tableHandler(new Request(`https://edge.internal${path}${url.search}`, {method: req.method, headers: req.headers, body: req.method === 'POST' ? await req.text() : undefined})));
     } catch (e) {
-      return withCors(error(e.message === 'BODY_TOO_LARGE' ? 'ACTION_TOO_LARGE' : 'ROOM_REQUEST_FAILED', e.message === 'BODY_TOO_LARGE' ? 413 : 400));
+      return withCors(reply({error: e.message === 'BODY_TOO_LARGE' ? 'ACTION_TOO_LARGE' : 'ROOM_REQUEST_FAILED', detail: String(e && e.message || e).slice(0, 220)}, e.message === 'BODY_TOO_LARGE' ? 413 : 400));
     }
   }};
 }
