@@ -3,7 +3,9 @@
 import { mountPrivateTable } from './private-table-view.js';
 const params = new URLSearchParams(location.search);
 let token = params.get('t') || '';
-const base = location.pathname.replace(/\/(index\.html)?$/, '');
+// On a static host the page and the API live on different origins: the
+// host page sets window.PILOT_API. Served by the function itself, same origin.
+const base = (window.PILOT_API ?? location.pathname.replace(/\/(index\.html)?$/, '')).replace(/\/+$/, '');
 const state = {code: params.get('c') || ''};
 const el = id => document.getElementById(id);
 const area = el('ta');
