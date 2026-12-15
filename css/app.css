@@ -1029,3 +1029,11 @@ body.has-content .brandwm{display:none}
 .roomview .ch-pc.b{color:#1B0A33;text-shadow:0 1px 2px rgba(255,255,255,.35), 0 0 10px rgba(0,0,0,.6)}
 .roomview .sn-info{background:rgba(20,8,42,.55);border:1px solid rgba(240,199,94,.28);border-radius:10px;padding:3px 10px;display:inline-block;margin:3px auto;font-size:11px}
 .roomview .rg-area{text-align:center}
+.roomview .rg-clock{margin-top:6px;background:linear-gradient(180deg,#F9DC8A,#E0AA39);color:#2A1206;font-weight:800;border-radius:12px;padding:2px 12px;font-size:14px;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgba(224,170,57,.35)}
+.roomview .rg-clock.low{background:linear-gradient(180deg,#F6A08F,#D9534F);color:#2A0A06}
+.roomview .ch-board{width:100%;max-width:100%}
+.roomview:has(.ch-board){display:flex;flex-direction:column;min-height:100dvh}
+.roomview:has(.ch-board) .rg-area{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+.roomview .tn-score, .roomview .ab-scores{color:#E8D9B8}
+.roomview .tcard{background:linear-gradient(160deg,#FFFDF4,#EFDDB6);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.roomview .tcard.play{box-shadow:0 0 0 2px #63D68A, 0 6px 14px rgba(99,214,138,.35)}

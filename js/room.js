@@ -455,7 +455,16 @@ export function roomView(deps) {
     });
     area.appendChild(board);
     const cl = st.clocks || [0, 0];
-    area.appendChild(h('div', { class: 'sn-info', text: 'ساعتك ' + fmtClock(cl[seat]) + ' · ساعة الخصم ' + fmtClock(cl[1 - seat]) }));
+    const pcs = cards.querySelectorAll('.rg-pc');
+    const putClock = (idx, ms, mine) => {
+      const card = pcs[idx];
+      if (!card) return;
+      const old = card.querySelector('.rg-clock');
+      if (old) old.remove();
+      card.appendChild(h('div', { class: 'rg-clock' + (mine ? ' me' : '') + (ms < 60000 ? ' low' : ''), text: fmtClock(ms) }));
+    };
+    putClock(seat, cl[seat], true);
+    putClock(1 - seat, cl[1 - seat], false);
     if (st.last && st.last.san) area.appendChild(h('div', { class: 'sn-info', text: 'آخر حركة: ' + st.last.san }));
     if (c.inCheck() && !st.result) area.appendChild(h('div', { class: 'sn-info', text: 'كش!' }));
     if (st.result) {
