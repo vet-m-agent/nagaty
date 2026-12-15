@@ -1182,3 +1182,7 @@ body.has-content .brandwm{display:none}
 .es-hand .ecard{width:100%;min-width:44px;box-sizing:border-box;padding:0;font-family:inherit}
 .es-hand .ecard.playable{transform:none;outline:none;box-shadow:0 0 0 2px #f7d062 inset,0 2px 5px #180b28}
 .es-hand .ecard.playable:focus-visible{outline:2px solid #f7d062;outline-offset:1px}
+
+/* Numbers keep their own direction inside the RTL table so a negative
+   score never renders as 92- or 64+ reversed. */
+.es-tk[dir], .es-sc[dir], .es-score span[dir] { unicode-bidi: isolate; }

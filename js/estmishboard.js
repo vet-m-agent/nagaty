@@ -29,8 +29,8 @@ export function estmishBoard(st, seat, myTurn, names, act) {
     seatsRow.appendChild(h('div', { class: 'es-seat' + (me ? ' me' : '') + (turnNow ? ' live' : '') },
       h('div', { class: 'es-av', text: String(nm(i)).slice(0, 1) }),
       h('div', { class: 'es-nm', text: me ? 'أنت' : nm(i) }),
-      h('div', { class: 'es-tk', text: (est === null ? '—' : tk + ' / ' + est) }),
-      h('div', { class: 'es-sc', text: String(st.scores[i] || 0) })));
+      h('div', { class: 'es-tk', dir: 'ltr', text: (est === null ? '—' : tk + ' / ' + est) }),
+      h('div', { class: 'es-sc', dir: 'ltr', text: String(st.scores[i] || 0) })));
   }
   wrap.appendChild(seatsRow);
 
@@ -104,9 +104,9 @@ export function estmishBoard(st, seat, myTurn, names, act) {
       const d = (st.delta || [])[i] || 0;
       tbl.appendChild(h('div', { class: 'es-srow' + (i === seat ? ' me' : '') },
         h('span', { text: i === seat ? 'أنت' : nm(i) }),
-        h('span', { text: String((L.estimates || [])[i] ?? '—') }),
-        h('span', { text: String((L.tricks || [])[i] ?? '—') }),
-        h('span', { class: d > 0 ? 'up' : d < 0 ? 'down' : '', text: (d > 0 ? '+' : '') + d })));
+        h('span', { dir: 'ltr', text: String((L.estimates || [])[i] ?? '—') }),
+        h('span', { dir: 'ltr', text: String((L.tricks || [])[i] ?? '—') }),
+        h('span', { dir: 'ltr', class: d > 0 ? 'up' : d < 0 ? 'down' : '', text: (d > 0 ? '+' : '') + d })));
     }
     wrap.appendChild(tbl);
     const extra = [];

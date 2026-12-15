@@ -29,6 +29,12 @@ Still open, and deliberately not guessed:
 
 Egyptian handling: NFKC, diacritics, tatweel and zero-width characters removed, أ إ آ ٱ normalised to ا, ى to ي, ة to ه, ؤ to و, ئ to ي, a leading ال dropped, whitespace collapsed. So «الأسد», «اسد» and «أَسَد» all match, and colloquial spellings are listed beside the standard ones (عربية/سيارة, شنطة/حقيبة). A word counts only in its own category, and a category the list does not cover returns "unknown" so the host decides rather than the app guessing.
 
+## Reading numbers in the RTL table
+
+Negative scores used to render with the minus on the wrong side (92- instead of -92) because the numbers sat inside an RTL line. Seat scores, the took/estimate pair and the score-table columns now carry `dir="ltr"` with `unicode-bidi: isolate`, verified in a capture of the finished match where the chips read -20, -54, -57 and 205.
+
+A full twelve-deal match is reproducible with `node tests/manual/est-full-ui.mjs` (four real browser clients against the local SQLite emulator, about ninety seconds; needs the built worker bundle, puppeteer-core and miniflare). It is kept out of the automated suite because it drives a browser.
+
 ## Before staging
 
 - Use a verified account with hard free limits. The template targets SQLite Durable Objects; change the sample Firebase project to the verified app project only in an authorized environment. Enable only the verified web and Android fallback origins. Verify Firebase tokens separately from room membership. Store private roles, cards, decisions, and unsubmitted votes only in the per-room authority; never in Firestore's shared room document or HTML. Define room expiry and deletion behavior before public use.
