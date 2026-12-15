@@ -1055,3 +1055,5 @@ body.has-content .brandwm{display:none}
 .tn-hand{justify-content:center;flex-wrap:wrap;gap:4px;margin-top:auto;padding-bottom:4px}
 .tn-score{font-size:10px;color:#E8D9B8;background:rgba(20,8,42,.5);border:1px solid rgba(240,199,94,.25);border-radius:10px;padding:3px 8px}
 .tn-bids{justify-content:center}
+.roomview .xo-grid{width:min(340px,92vw);min-height:0}
+.roomview .xo-cell{width:100%;min-width:0}
