@@ -23,6 +23,12 @@ Still open, and deliberately not guessed:
 - Nothing decides for the host if they are idle or disconnected; the round stays in review. Decide whether there is a fallback and what it is.
 - Confirm that a host cannot reject an answer the dictionary recognises, which is how it is built.
 
+## Categories dictionary (first pass)
+
+`server/categories-words.mjs` settles the easy answers so the host only sees the odd ones. The seed list is hand-compiled common Egyptian-Arabic nouns, about 300 words across the five live categories (اسم، حيوان، نبات، جماد، بلد) plus a food list, and it carries no copied dictionary content, so there is no redistribution problem to inherit. Expansion path, with terms checked on the official pages: Wikidata structured data is CC0 and may be redistributed freely (https://www.wikidata.org/wiki/Wikidata:Licensing); GeoNames is CC BY 4.0 and requires credit to GeoNames wherever the data is used (https://www.geonames.org/export/), so it is only suitable for a place list with an attribution line. Wiktionary is CC BY-SA and was rejected because share-alike would reach the app.
+
+Egyptian handling: NFKC, diacritics, tatweel and zero-width characters removed, أ إ آ ٱ normalised to ا, ى to ي, ة to ه, ؤ to و, ئ to ي, a leading ال dropped, whitespace collapsed. So «الأسد», «اسد» and «أَسَد» all match, and colloquial spellings are listed beside the standard ones (عربية/سيارة, شنطة/حقيبة). A word counts only in its own category, and a category the list does not cover returns "unknown" so the host decides rather than the app guessing.
+
 ## Before staging
 
 - Use a verified account with hard free limits. The template targets SQLite Durable Objects; change the sample Firebase project to the verified app project only in an authorized environment. Enable only the verified web and Android fallback origins. Verify Firebase tokens separately from room membership. Store private roles, cards, decisions, and unsubmitted votes only in the per-room authority; never in Firestore's shared room document or HTML. Define room expiry and deletion behavior before public use.

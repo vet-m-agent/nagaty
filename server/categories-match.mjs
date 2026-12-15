@@ -15,13 +15,13 @@ export function startCategories({players,length,prompts,host=0}) {
     picks:Array(players).fill(null),entries:Array(players).fill(null),last:null,result:null};
 }
 function seat(s,i){if (!Number.isInteger(i)||i<0||i>=s.n)throw new Error('NOT_A_PLAYER');}
-function review(s) {
+function review(s, knownFlags=null) {
   const count=new Map();
   for (const entry of s.entries) if (entry?.key) count.set(entry.key,(count.get(entry.key)||0)+1);
   return s.entries.map((entry,i)=>{
     const duplicate=!!entry?.key && count.get(entry.key)>1;
     const starts=!!entry?.key && entry.key.startsWith(answerKey(s.prompts[s.question-1].letter));
-    const known=entry?.known===true;
+    const known=entry?.known===true || knownFlags?.[i]===true;
     return {seat:i,answer:entry?.answer ?? '',points:s.picks[i],duplicate,starts,known,needsReview:starts&&!duplicate,
       needsHost:starts&&!duplicate&&!known};
   });
@@ -44,9 +44,9 @@ export function categoriesAction(s, i, action) {
   const entries=s.entries.map((v,j)=>j===i?{answer:answer.trim(),key:answerKey(answer)}:v);
   return {...s,entries,phase:entries.every(Boolean)?'review':'answer'};
 }
-export function categoriesReview(s) {
+export function categoriesReview(s, known=null) {
   if(s.phase!=='review') throw new Error('ROUND_NOT_READY');
-  return review(s);
+  return review(s, Array.isArray(known)?known.map(v=>v===true):null);
 }
 // The room host is the reviewer for answers a dictionary does not recognise.
 // Callers pass `known` per seat when a dictionary settles an answer; only the
@@ -54,7 +54,7 @@ export function categoriesReview(s) {
 export function resolveCategories(s, judgments, {known=null, judge=null}={}) {
   if (judge!==null && judge!==s.host) throw new Error('NOT_THE_HOST');
   const knownFlags = Array.isArray(known) ? known.map(v=>v===true) : null;
-  const reviewed = categoriesReview(s);
+  const reviewed = categoriesReview(s, knownFlags);
   const pending = reviewed.map((r,i)=>r.needsReview && !(knownFlags?.[i]===true));
   if (!Array.isArray(judgments)||judgments.length!==s.n||reviewed.some((r,i)=>pending[i]&&typeof judgments[i]!=='boolean')) throw new Error('UNREVIEWED_ANSWER');
   const results=reviewed.map((r,i)=>{
