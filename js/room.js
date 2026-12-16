@@ -21,7 +21,7 @@ import { jaseesBoard } from './jaseesboard.js';
 import { tawlaBoard } from './tawlaboard.js';
 
 const RULES = { dominoes, xo, snakes, ludo, tawla, chess, tarneeb, autobus, jasees, estmish };
-export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب', autobus: 'أتوبيس كومبليت', jasees: 'الجاسوس', estmish: 'استميش' };
+export const GAME_NAMES = { dominoes: 'دومينو', xo: 'إكس أو', snakes: 'سلم وتعبان', ludo: 'لودو', tawla: 'طاولة الزهر', chess: 'شطرنج', tarneeb: 'طرنيب', autobus: 'أتوبيس كومبليت', jasees: 'الجاسوس', estmish: 'استيميشن' };
 export const GAME_IDS = Object.keys(RULES);
 
 const ROOM = (code) => doc(db, 'rooms', code);
@@ -67,7 +67,7 @@ export function newCode() {
   return s;
 }
 
-const DISABLED_GAMES = { jasees: 'الجاسوس متوقف مؤقتًا لحد ما نظبط سرية الأدوار', estmish: 'استميش تحت التجربة' };
+const DISABLED_GAMES = { jasees: 'الجاسوس متوقف مؤقتًا لحد ما نظبط سرية الأدوار', estmish: 'استيميشن تحت التجربة' };
 export async function createRoom(uid, name, gameId, opts) {
   const gid = RULES[gameId] ? gameId : 'dominoes';
   if (DISABLED_GAMES[gid]) throw new Error(DISABLED_GAMES[gid]);

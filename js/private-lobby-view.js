@@ -2,7 +2,7 @@ import { h, ICON, copyText } from './ui.js';
 import { createPrivateRoomAudio } from './private-room-audio.js';
 import { mountPrivateTable } from './private-table-view.js';
 const allowedCode=/^[A-HJ-NP-Z2-9]{8}$/;
-const gameTitle={jasees:'الجاسوس',estmish:'استميش'};
+const gameTitle={jasees:'الجاسوس',estmish:'استيميشن'};
 export function privateRoomApi(origin, getToken){
  const base=new URL(origin);
  if(base.protocol!=='https:'||base.username||base.password)throw Error('INVALID_ROOM_ORIGIN');

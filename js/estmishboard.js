@@ -1,4 +1,4 @@
-// لوحة استميش: تقدير → لعب ١٣ لفّة → حساب. كل لاعب لنفسه.
+// لوحة استيميشن: تقدير → لعب ١٣ لفّة → حساب. كل لاعب لنفسه.
 import { h } from './ui.js';
 import { cardName, trumpName, estOrder, EROUNDS } from './estmish.js';
 

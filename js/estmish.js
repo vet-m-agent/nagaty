@@ -1,4 +1,4 @@
-// استميش (Estimation): ٤ لاعبين كل واحد لنفسه، ٥٢ ورقة، ١٣ لفّة في الجولة.
+// استيميشن (Estimation): ٤ لاعبين كل واحد لنفسه، ٥٢ ورقة، ١٣ لفّة في الجولة.
 // مباراة ١٢ توزيعة حسب المطلوب؛ قواعد المزايدة والحساب مستندة إلى كوتشينة.
 // المصدر: قواعد كوتشينة استيميشن (koutchina.app/ar/rules/estimation).
 
@@ -145,7 +145,7 @@ function playCard(s, seat, card) {
 
 export default {
   id: 'estmish',
-  title: 'استميش',
+  title: 'استيميشن',
   players: PLAYERS,
   maxPlayers: PLAYERS,
   fixedPlayers: PLAYERS,
