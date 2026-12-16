@@ -22,7 +22,7 @@ export function privateRoomApi(origin, getToken){
   join:(code,name)=>{const clean=String(code).trim().toUpperCase();if(!allowedCode.test(clean))throw Error('BAD_CODE');return request('/private-lobby/'+clean+'/join',{name});}};
 }
 export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabled=false, getIce}) {
- let state=lobby, alive=true, monitor=null,chatWatch=null,stopTable=null;
+ let state=lobby, alive=true, monitor=null,chatWatch=null,stopTable=null,gen=0;
  const aborted=new AbortController();
  const endpoint='/private-lobby/'+state.code;
  const root=h('div',{class:'roomview'});
@@ -75,9 +75,15 @@ export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabl
    const num=h('input',{type:'number',min:'1',max:String(free),value:'1',inputmode:'numeric',dir:'ltr',style:'max-width:96px','aria-label':'عدد البوتات'});
    const go=h('button',{class:'btn line wide',text:'ضيف بوتات',onclick:async()=>{
     const n=Math.max(1,Math.min(free,parseInt(num.value,10)||1));
-    go.disabled=true;
-    try{state=await api.fill(state.code,n);if(alive){paint();if(!state.ready)next();}}
-    catch(err){go.disabled=false;if(alive)onError(err);}
+    go.disabled=true;clearTimeout(monitor);gen++;
+    try{
+     const fresh=await api.fill(state.code,n);
+     if(!alive)return;
+     state=fresh;
+     if(stopTable){stopTable();stopTable=null;}
+     paint();
+     if(!state.ready)monitor=setTimeout(next,2300);
+    }catch(err){go.disabled=false;if(alive)onError(err);}
    }});
    rows.push(h('div',{class:'sn-info',text:'فاضي '+free+' كراسي · تقدر تكمّل ببوتات'}),h('div',{class:'field'},h('label',{text:'عدد البوتات'}),num),go);
   }
@@ -86,9 +92,14 @@ export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabl
  }
  async function next(){
   if(!alive||state.ready)return;
-  try{state=await api.request(endpoint,null,aborted.signal);if(alive)paint();}
-  catch(e){if(alive)onError(e);}
-  if(alive&&!state.ready)monitor=setTimeout(next,2300);
+  const g=gen;
+  try{
+   const fresh=await api.request(endpoint,null,aborted.signal);
+   // a fill already moved the room on: drop this stale lobby answer
+   if(!alive||g!==gen)return;
+   state=fresh;paint();
+  }catch(e){if(alive&&g===gen)onError(e);}
+  if(alive&&!state.ready&&g===gen)monitor=setTimeout(next,2300);
  }
  root.__stop=()=>{alive=false;aborted.abort();clearTimeout(monitor);clearTimeout(chatWatch);stopTable?.();audio?.__leave();};
  paint(); if(!state.ready)monitor=setTimeout(next,2300);
