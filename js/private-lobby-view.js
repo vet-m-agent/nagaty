@@ -72,14 +72,14 @@ export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabl
   // البوتات اختيار الهوست: هو اللي يحدد كام بوت، ومفيش بوت يدخل لوحده
   const free=state.maxPlayers-state.names.length;
   if(state.host&&state.botsAvailable&&free>0&&api.fill){
-   const num=h('input',{type:'number',min:'1',max:String(free),value:'1',inputmode:'numeric','aria-label':'عدد البوتات'});
+   const num=h('input',{type:'number',min:'1',max:String(free),value:'1',inputmode:'numeric',dir:'ltr',style:'max-width:96px','aria-label':'عدد البوتات'});
    const go=h('button',{class:'btn line wide',text:'ضيف بوتات',onclick:async()=>{
     const n=Math.max(1,Math.min(free,parseInt(num.value,10)||1));
     go.disabled=true;
     try{state=await api.fill(state.code,n);if(alive){paint();if(!state.ready)next();}}
     catch(err){go.disabled=false;if(alive)onError(err);}
    }});
-   rows.push(h('div',{class:'sn-info',text:'فاضي '+free+' كراسي · تقدر تكمّل ببوتات'}),h('div',{class:'field'},num),go);
+   rows.push(h('div',{class:'sn-info',text:'فاضي '+free+' كراسي · تقدر تكمّل ببوتات'}),h('div',{class:'field'},h('label',{text:'عدد البوتات'}),num),go);
   }
   rows.push(h('button',{class:'btn wide',text:'انسخ كود الغرفة',onclick:()=>copyText(state.code)}));
   wait.replaceChildren(...rows);
