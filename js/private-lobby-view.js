@@ -17,7 +17,8 @@ export function privateRoomApi(origin, getToken){
   if(!res.ok)throw Error(out.error||'ROOM_UNAVAILABLE');return out;
  };
  return {origin:root,headers, request,
-  create:(gameId,name,length)=>request('/private-lobby',{gameId,name,...(length?{length}:{})}),
+  create:(gameId,name,length,extra)=>request('/private-lobby',{gameId,name,...(length?{length}:{}),...(extra&&extra.bots?{bots:extra.bots}:{})}),
+  fill:(code,count)=>request('/private-lobby/'+String(code).trim().toUpperCase()+'/fill',{count}),
   join:(code,name)=>{const clean=String(code).trim().toUpperCase();if(!allowedCode.test(clean))throw Error('BAD_CODE');return request('/private-lobby/'+clean+'/join',{name});}};
 }
 export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabled=false, getIce}) {
@@ -66,8 +67,22 @@ export function showPrivateLobby({api, lobby, onExit, onError=()=>{}, audioEnabl
    if(!stopTable)stopTable=mountPrivateTable({endpoint:api.origin+'/private-table/'+state.code,headers:api.headers,area:table,onError,waitForChanges:true});
    return;
   }
-  wait.replaceChildren(h('div',{class:'sn-info',text:state.names.length+' / '+state.maxPlayers+' لاعبين'}),
-   h('div',{class:'sn-info',text:state.names.join(' · ')}),h('button',{class:'btn wide',text:'انسخ كود الغرفة',onclick:()=>copyText(state.code)}));
+  const rows=[h('div',{class:'sn-info',text:state.names.length+' / '+state.maxPlayers+' لاعبين'}),
+   h('div',{class:'sn-info',text:state.names.join(' · ')})];
+  // البوتات اختيار الهوست: هو اللي يحدد كام بوت، ومفيش بوت يدخل لوحده
+  const free=state.maxPlayers-state.names.length;
+  if(state.host&&state.botsAvailable&&free>0&&api.fill){
+   const num=h('input',{type:'number',min:'1',max:String(free),value:'1',inputmode:'numeric','aria-label':'عدد البوتات'});
+   const go=h('button',{class:'btn line wide',text:'ضيف بوتات',onclick:async()=>{
+    const n=Math.max(1,Math.min(free,parseInt(num.value,10)||1));
+    go.disabled=true;
+    try{state=await api.fill(state.code,n);if(alive){paint();if(!state.ready)next();}}
+    catch(err){go.disabled=false;if(alive)onError(err);}
+   }});
+   rows.push(h('div',{class:'sn-info',text:'فاضي '+free+' كراسي · تقدر تكمّل ببوتات'}),h('div',{class:'field'},num),go);
+  }
+  rows.push(h('button',{class:'btn wide',text:'انسخ كود الغرفة',onclick:()=>copyText(state.code)}));
+  wait.replaceChildren(...rows);
  }
  async function next(){
   if(!alive||state.ready)return;

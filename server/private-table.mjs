@@ -42,7 +42,8 @@ export function startPrivateTable(gameId, players, now = Date.now(), opts = {}) 
     const length = LENGTHS.includes(opts.length) ? opts.length : LENGTHS[0];
     state = { ...startCategories({ players: seats.length, length, prompts: makePrompts(length), host: 0 }), questionStart: now };
   } else state = freshEstimationDeck(estmish.init({ dealer: secureNumber(4) }));
-  return { gameId, seats, names: players.map(p => String(p.name || '').slice(0,36)), state, version:0 };
+  const botSeats = players.map((p, i) => p.bot ? i : -1).filter(i => i >= 0);
+  return { gameId, seats, names: players.map(p => String(p.name || '').slice(0,36)), state, version:0, botSeats };
 }
 
 function categoriesReviewAvailable(s, seat) {
@@ -126,6 +127,93 @@ function categoriesAct(s, input, seat, now = Date.now()) {
   return categoriesAction(s, seat, input);
 }
 
+// Solo rooms. A bot seat acts through the same actions a player sends, so the
+// rules cannot drift between the two: it closes the discussion when its time is
+// up, then votes one seat at a time so a solo player watches the votes arrive.
+// Friend rooms carry no botSeats, so this returns null for them.
+export const BOT_VOTE_GAP_MS = 1200;
+
+function pickBotVote(s, seat) {
+  const others = Array.from({ length: s.n }, (_, i) => i).filter(i => i !== seat);
+  return others[secureNumber(others.length)];
+}
+
+// استيميشن: a bot only ever looks at its own hand plus what everyone can see
+// (trump, call, estimates, the trick on the table). Every candidate goes through
+// the same rules a player's action goes through, so a bot cannot make a move a
+// human could not, and the engine rejects the illegal ones.
+function estmishCandidates(s, seat) {
+  const hand = s.hands?.[seat] || [];
+  const byRank = [...hand].sort((a, b) => a.r - b.r || a.s - b.s);
+  if (s.phase === 'dash') return s.turn === seat ? [{ t: 'dash', take: false }] : [];
+  if (s.phase === 'bid') {
+    if (s.turn !== seat) return [];
+    const suits = [0, 1, 2, 3].map(su => ({ su, cards: hand.filter(c => c.s === su) }))
+      .sort((a, b) => b.cards.length - a.cards.length || b.cards.filter(c => c.r >= 12).length - a.cards.filter(c => c.r >= 12).length);
+    const best = suits[0];
+    const highs = best.cards.filter(c => c.r >= 12).length;
+    const out = [];
+    if (best.cards.length >= 4) out.push({ t: 'bid', n: 4 + (highs >= 2 ? 1 : 0), trump: best.su });
+    if (best.cards.length >= 5) out.push({ t: 'bid', n: 4, trump: best.su });
+    out.push({ t: 'pass' });
+    return out;
+  }
+  if (s.phase === 'est') {
+    if (s.turn !== seat) return [];
+    const trumpCards = hand.filter(c => c.s === s.trump).length;
+    const aces = hand.filter(c => c.r === 14).length;
+    const want = Math.max(0, Math.min(s.call?.n ?? 13, trumpCards + aces));
+    const tries = [want, want + 1, want - 1, 1, 0, 2, 3].filter(v => Number.isInteger(v) && v >= 0);
+    return [...new Set(tries)].map(v => ({ t: 'est', n: v }));
+  }
+  if (s.phase === 'play') {
+    if (s.turn !== seat) return [];
+    const lead = s.trick.length ? s.trick[0].card.s : null;
+    const inSuit = lead === null ? [] : byRank.filter(c => c.s === lead);
+    const order = inSuit.length ? inSuit : byRank;
+    return order.map(c => ({ t: 'play', card: { r: c.r, s: c.s } }));
+  }
+  return [];
+}
+
+function estmishBots(room, now) {
+  const s = room.state;
+  if (!s || s.result) return null;
+  const seat = s.turn;
+  if (!Number.isInteger(seat) || !room.botSeats.includes(seat)) return null;
+  for (const action of estmishCandidates(s, seat)) {
+    try {
+      const out = privateTableAct(room, room.seats[seat], room.version, action, now);
+      return out.record;
+    } catch (e) { /* the rules refused that one; try the next */ }
+  }
+  return null;
+}
+
+export function advanceBots(room, now = Date.now()) {
+  if (!room || !Array.isArray(room.botSeats) || !room.botSeats.length) return null;
+  if (room.gameId === 'estmish') return estmishBots(room, now);
+  if (room.gameId !== 'jasees') return null;
+  let state = room.state, changed = false;
+  if (state.phase === 'discuss' && now - (state.roundStart || 0) >= DISCUSS_MS) {
+    state = { ...spyAction(state, { t: 'startvote' }, room.botSeats[0], now), voteStart: now };
+    changed = true;
+  }
+  if (state.phase === 'vote') {
+    const start = state.voteStart || 0;
+    for (let i = 0; i < room.botSeats.length; i++) {
+      if (state.phase !== 'vote') break;
+      const seat = room.botSeats[i];
+      if (state.votes[seat] !== null) continue;
+      if (now - start < BOT_VOTE_GAP_MS * (i + 1)) continue;
+      state = spyAction(state, { t: 'vote', target: pickBotVote(state, seat) }, seat, now);
+      changed = true;
+    }
+  }
+  if (!changed) return null;
+  return { ...room, state, version: room.version + 1 };
+}
+
 export function privateTableAct(room, verifiedUid, expectedVersion, input, now = Date.now()) {
   const seat = seatOf(room, verifiedUid);
   if (expectedVersion !== room.version) throw new Error('OUTDATED_ACTION');
@@ -142,6 +230,8 @@ export function privateTableAct(room, verifiedUid, expectedVersion, input, now =
       if (next.round !== room.state.round || next.redeals !== room.state.redeals) next = freshEstimationDeck(next);
     }
   }
+  // The vote clock starts the moment voting opens, whoever opened it.
+  if (room.gameId === 'jasees' && next.phase === 'vote' && !next.voteStart) next = { ...next, voteStart: now };
   const record = { ...room, state:next, version:room.version + 1 };
   return { record, response:privateTableResponse(record, verifiedUid) };
 }

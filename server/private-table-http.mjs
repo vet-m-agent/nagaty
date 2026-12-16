@@ -1,6 +1,6 @@
 // Server-side route adapter. No default identity source: a deployment must supply
 // verified identity and a transaction-capable store. Never expose raw room records.
-import { privateTableResponse, privateTableAct } from './private-table.mjs';
+import { privateTableResponse, privateTableAct, advanceBots } from './private-table.mjs';
 const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 const actionErrors=new Set(['DISCUSSION_NOT_OVER','INVALID_VOTE','ALREADY_VOTED','ROUND_NOT_OVER','MATCH_NOT_OVER','INVALID_ACTION','OUTDATED_ACTION']);
 export function privateTableHandler({ authenticate, store, now=Date.now }) {
@@ -17,8 +17,18 @@ export function privateTableHandler({ authenticate, store, now=Date.now }) {
     const code=match[1];
     try {
       if(req.method==='GET') {
-        const r=await store.read(code);
+        let r=await store.read(code);
         if(!r) return json({error:'NOT_FOUND'},404);
+        // Solo rooms: a poll is also the moment the bots take their turn, so a
+        // single player's board keeps moving with nobody else online.
+        if(advanceBots(r,now())) {
+          await store.transaction(code, current=>{
+            if(!current) throw new Error('NOT_FOUND');
+            const next=advanceBots(current,now());
+            return {record:next||current, out:null};
+          });
+          r=await store.read(code);
+        }
         return json({...privateTableResponse(r,uid),serverNow:now()});
       }
       const type=req.headers.get('Content-Type')?.split(';')[0].trim();
@@ -41,7 +51,9 @@ export function privateTableHandler({ authenticate, store, now=Date.now }) {
       const projected=await store.transaction(code, current=>{
         if(!current) throw new Error('NOT_FOUND');
         const next=privateTableAct(current,uid,input.version,input.action,now());
-        return {record:next.record,out:next.response};
+        const after=advanceBots(next.record,now());
+        const record=after||next.record;
+        return {record,out:privateTableResponse(record,uid)};
       });
       return json({...projected,serverNow:now()});
     } catch(e) {

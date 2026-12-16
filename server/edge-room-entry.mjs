@@ -4,7 +4,7 @@
 // fake store and a fake identity check; the Deno/Postgres wiring lives in
 // edge-room-main.mjs and is the only part that needs a real runtime.
 import { privateTableHandler } from './private-table-http.mjs';
-import { newRoom, joinRoom, lobbyView, chatSeat, appendChat, roomName } from './private-lobby.mjs';
+import { newRoom, joinRoom, fillWithBots, lobbyView, chatSeat, appendChat, roomName } from './private-lobby.mjs';
 import { expireRoomIfStale } from './room-store-sql.mjs';
 import { PILOT_HTML } from './edge-page.mjs';
 import { PILOT_JS, PILOT_CSS } from './pilot-bundle.mjs';
@@ -13,7 +13,7 @@ export const ROOM_CODE = /^[A-HJ-NP-Z2-9]{8}$/;
 const HEADERS = {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff'};
 const reply = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: HEADERS});
 const error = (code, status) => reply({error: code}, status);
-const ROUTE = /^\/(private-table|private-lobby|private-chat)\/([A-HJ-NP-Z2-9]{8})(\/join)?$/;
+const ROUTE = /^\/(private-table|private-lobby|private-chat)\/([A-HJ-NP-Z2-9]{8})(\/join|\/fill)?$/;
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), v => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v & 31]).join('');
 async function readJson(req, max = 2048) {
   const type = req.headers.get('Content-Type')?.split(';')[0].trim();
@@ -68,7 +68,7 @@ export function buildEdgeRoomWorker({authenticate, openStore, issueToken = null,
     try {
       if (path === '/private-lobby' && req.method === 'POST') {
         const input = await readJson(req);
-        const made = newRoom({gameId: input?.gameId, name: input?.name, uid, now: now(), length: input?.length});
+        const made = newRoom({gameId: input?.gameId, name: input?.name, uid, now: now(), length: input?.length, bots: input?.bots});
         if (made.error) return withCors(error(made.error, made.status));
         for (let attempt = 0; attempt < 4; attempt++) {
           const code = randomRoomCode();
@@ -87,6 +87,18 @@ export function buildEdgeRoomWorker({authenticate, openStore, issueToken = null,
       if (stale === 'expired') return withCors(error('ROOM_EXPIRED', 404));
 
       if (kind === 'private-lobby') {
+        if (joining === '/fill') {
+          if (req.method !== 'POST') return withCors(error('METHOD_NOT_ALLOWED', 405));
+          const asked = await readJson(req).catch(() => ({}));
+          const out = await store.transaction(code, current => {
+            const filled = fillWithBots({table: current, uid, now: now(), count: asked?.count});
+            if (filled.error) return {abort: filled.error};
+            return {record: filled.record, out: filled.status};
+          });
+          if (out?.aborted) return withCors(error(out.aborted, out.aborted === 'NOT_FOUND' ? 404 : out.aborted === 'HOST_ONLY' ? 403 : out.aborted === 'BOT_COUNT_REQUIRED' ? 400 : 409));
+          const view = lobbyView({table: await store.read(), uid, code});
+          return withCors(view.error ? error(view.error, view.status) : reply(view.body, out));
+        }
         if (joining && req.method === 'POST') {
           const body = await readJson(req);
           if (!roomName(body?.name)) return withCors(error('NAME_REQUIRED', 400));
@@ -125,6 +137,7 @@ export function buildEdgeRoomWorker({authenticate, openStore, issueToken = null,
       // /private-table: the same handler the Durable Object uses, over SQL.
       const tableHandler = privateTableHandler({
         authenticate: () => uid,
+        now,
         store: {
           read: async () => (await store.read())?.room ?? null,
           transaction: async (_code, fn) => store.transaction(code, current => {
