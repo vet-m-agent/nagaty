@@ -1,6 +1,10 @@
 // شاشة المكالمة (صوت/فيديو) — الهوية الجديدة: دايرة على النار
 import { h, ICON, initial, fmtDur, FIRE, FIRE_SCENE } from './ui.js';
 
+const hasSpeakerBridge = () => {
+  try { return !!(typeof window !== 'undefined' && window.AndroidCallAudio && typeof window.AndroidCallAudio.speaker === 'function'); } catch (e) { return false; }
+};
+
 export function callView(s, deps) {
   const name = s.name || s.pid;
   const root = h('div', { class: 'callview' });
@@ -86,6 +90,10 @@ export function callView(s, deps) {
     ctrls.appendChild(cbtn('ans', s.video ? ICON.video : ICON.phone, 'قبول', () => deps.accept()));
   } else {
     ctrls.appendChild(cbtn(s.muted ? 'on' : '', s.muted ? ICON.micOff : ICON.mic, s.muted ? 'مكتوم' : 'اكتم', () => deps.toggleMic()));
+    // زرار السبيكر بيظهر بس لما التطبيق الأصلي يدعمه؛ على المتصفح والآيفون مش بنعرضه
+    if (hasSpeakerBridge()) {
+      ctrls.appendChild(cbtn(s.speaker ? 'on' : '', ICON.speaker, s.speaker ? 'السبيكر شغال' : 'السبيكر مقفول', () => deps.toggleSpeaker()));
+    }
     if (s.video) ctrls.appendChild(cbtn(s.camOn ? 'on' : '', s.camOn ? ICON.cam : ICON.camOff, s.camOn ? 'الكاميرا' : 'الكاميرا مقفولة', () => deps.toggleCam()));
     ctrls.appendChild(cbtn('end', ICON.end, 'اخرج', () => deps.end()));
   }

@@ -123,6 +123,15 @@ public class MainActivity extends Activity {
     public void stop() {
       runOnUiThread(new Runnable() { public void run() { callAudioStop(); } });
     }
+    // زرار السبيكر: on = السماعة الخارجية، off = سماعة الأذن
+    @JavascriptInterface
+    public void speaker(final boolean on) {
+      runOnUiThread(new Runnable() { public void run() {
+        AudioManager a = audioMgr();
+        if (a == null) return;
+        try { a.setSpeakerphoneOn(on); } catch (Throwable t) { }
+      } });
+    }
   }
 
   private void handlePermissionRequest(PermissionRequest r) {

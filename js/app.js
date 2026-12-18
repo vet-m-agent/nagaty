@@ -14,7 +14,7 @@ import * as Stories from './stories.js';
 import { VERSION, BUILD } from './version.js';
 import { brandMark } from './brand.js';
 import { t, getLang, setLang, applyLang } from './i18n.js';
-import { PRIVATE_ROOM_ORIGIN, PRIVATE_ROOM_VOICE } from './private-room-config.js';
+import { PRIVATE_ROOM_ORIGIN, PRIVATE_ROOM_VOICE, roomErrorText } from './private-room-config.js';
 import { privateRoomApi, showPrivateLobby } from './private-lobby-view.js';
 
 const app = document.getElementById('app');
@@ -112,7 +112,7 @@ function authScreen() {
 FB.onAuthStateChanged(FB.auth, async (user) => {
   if (!user) { me = { uid: '', name: '', code: '', email: '' }; authScreen(); return; }
   const p = await FB.myProfile(user.uid);
-  me = { uid: user.uid, name: (p && p.name) || user.email || 'أنا', code: (p && p.code) || '', email: user.email || '', photo: (p && p.photo) || '' };
+  me = { uid: user.uid, name: ([p && p.name, user.displayName].find(v => v && String(v).trim() && !String(v).includes('@'))) || 'لاعب', code: (p && p.code) || '', email: user.email || '', photo: (p && p.photo) || '' };
   DB.setMe(me);
   startApp();
 });
@@ -538,7 +538,7 @@ function rtcFor(peer) {
     onIncomingCall: (info) => {
       if (call) return;
       if (DB.isBlocked(peer)) { r.endCall(true); return; }
-      call = { peer, video: !!info.video, dir: 'in', state: 'ringing', sdp: info.sdp, muted: false, camOn: true, startedAt: 0 };
+      call = { peer, video: !!info.video, dir: 'in', state: 'ringing', sdp: info.sdp, muted: false, camOn: true, speaker: true, startedAt: 0 };
       paintCall();
     },
     onCallEnded: () => { if (call) endCall('ended'); }
@@ -886,6 +886,17 @@ function callAudio(on) {
   try { if (window.AndroidCallAudio && window.AndroidCallAudio[on ? 'start' : 'stop']) window.AndroidCallAudio[on ? 'start' : 'stop'](); } catch (e) {}
 }
 
+// السبيكر: على الأندرويد بنكلّم الجسر الأصلي، وعلى المتصفح بنحاول setSinkId
+function callSpeaker(on) {
+  try { if (window.AndroidCallAudio && window.AndroidCallAudio.speaker) { window.AndroidCallAudio.speaker(!!on); return; } } catch (e) {}
+  try {
+    const id = on ? 'default' : 'communications';
+    document.querySelectorAll('.callview audio, .callview video').forEach((el) => {
+      if (el.setSinkId) { const p = el.setSinkId(id); if (p && p.catch) p.catch(() => {}); }
+    });
+  } catch (e) {}
+}
+
 function paintCall() {
   callAudio(!!(call && call.state !== 'ringing' && call.state !== 'ended'));
   if (callEl) { callEl.remove(); callEl = null; }
@@ -893,12 +904,13 @@ function paintCall() {
   if (!call) { renderShell(); return; }
   callEl = callView({
     pid: call.peer, name: nameOf(call.peer), video: call.video, state: call.state, me: { name: me.name },
-    muted: call.muted, camOn: call.camOn, startedAt: call.startedAt
+    muted: call.muted, camOn: call.camOn, speaker: call.speaker, startedAt: call.startedAt
   }, {
     accept: acceptCall,
     decline: () => endCall('declined'),
     end: () => endCall('ended'),
     toggleMic: () => { call.muted = !call.muted; if (call.stream) call.stream.getAudioTracks().forEach((t) => { t.enabled = !call.muted; }); paintCall(); },
+    toggleSpeaker: () => { call.speaker = !call.speaker; callSpeaker(call.speaker); paintCall(); },
     toggleCam: () => { call.camOn = !call.camOn; if (call.stream) call.stream.getVideoTracks().forEach((t) => { t.enabled = call.camOn; }); paintCall(); }
   });
   app.appendChild(callEl);
@@ -915,7 +927,7 @@ async function startCall(peer, video) {
   if (!r) { toast('افتح المحادثة الأول'); return; }
   const stream = await getMedia(video);
   if (!stream) return;
-  call = { peer, video: !!(video && stream.getVideoTracks().length), dir: 'out', state: 'calling', muted: false, camOn: true, stream, startedAt: 0 };
+  call = { peer, video: !!(video && stream.getVideoTracks().length), dir: 'out', state: 'calling', muted: false, camOn: true, speaker: true, stream, startedAt: 0 };
   paintCall();
   try { await r.startCall(stream, video); } catch (e) { endCall('error'); return; }
   setTimeout(() => { if (call && call.state === 'calling') endCall('missed'); }, 45000);
@@ -1012,7 +1024,7 @@ function privateGameSheet(gameId) {
       const lobby = create ? await secureApi.create(gameId, me.name, length, extra) : await secureApi.join(input.value, me.name);
       s.remove(); closeRoom();
       roomEl = showPrivateLobby({ api:secureApi, lobby, onExit:()=>{closeRoom();renderShell();},
-        audioEnabled:PRIVATE_ROOM_VOICE, onError:()=>toast('في مشكلة في اتصال الغرفة') });
+        audioEnabled:PRIVATE_ROOM_VOICE, onError:(e)=>toast(roomErrorText(e)) });
       app.appendChild(roomEl); renderShell();
     } catch { info.textContent = 'مش قادر أفتح الغرفة. اتأكد من الكود أو جرّب تاني.'; }
     finally { working = false; }
@@ -1042,6 +1054,32 @@ function gameRoomSheet(gameId) {
     try { openRoom(await createRoom(me.uid, me.name, gameId, seats ? { seats, mode } : null)); }
     catch (e) { toast('مش قادر أعمِل غرفة — جرّب تاني'); }
   };
+  // إكس أو: مدخل إضافي للعب مع بوت، من غير ما نلمس غرفة الأصحاب
+  if ((gameId === 'xo' || gameId === 'snakes' || gameId === 'dominoes' || gameId === 'ludo') && secureApi) {
+    let botBusy = false;
+    // الدومينو ليها وضعين، فبنخلي اللي بيعمل الغرفة يختار زي غرف الأصحاب
+    const botModes = gameId === 'dominoes'
+      ? [{ seats: 2, label: 'العب مع بوت' }, { seats: 4, label: 'العب مع بوت · ٤ لاعبين' }]
+      : gameId === 'ludo'
+        ? [{ seats: 2, label: 'العب مع بوت' },
+           { seats: 4, mode: 'solo', label: 'العب مع بوت · ٤ لاعبين' },
+           { seats: 4, mode: 'teams', label: 'العب مع بوت · ٢ ضد ٢' }]
+        : [{ seats: null, label: 'العب مع بوت' }];
+    for (const mode of botModes) box.appendChild(h('button', { class: 'btn wide', text: mode.label, onclick: async () => {
+      if (botBusy) return;
+      botBusy = true;
+      try {
+        const extra = {}; if (mode.seats) extra.seats = mode.seats; if (mode.mode) extra.mode = mode.mode;
+        const lobby = await secureApi.create(gameId, me.name, undefined, Object.keys(extra).length ? extra : undefined);
+        const filled = await secureApi.fill(lobby.code, mode.seats ? mode.seats - 1 : 1);
+        s.remove(); closeRoom();
+        roomEl = showPrivateLobby({ api: secureApi, lobby: filled, onExit: () => { closeRoom(); renderShell(); },
+          audioEnabled: PRIVATE_ROOM_VOICE, onError: (e) => toast(roomErrorText(e)) });
+        app.appendChild(roomEl); renderShell();
+      } catch (e) { console.error('bot room failed', e); toast('مش قادر أبدأ لعبة البوت'); }
+      finally { botBusy = false; }
+    } }));
+  }
   const gObj = GAMES.find((g) => g.id === gameId) || {};
   const maxP = gObj.maxPlayers || 2;
   if (gObj.fixedPlayers) {
